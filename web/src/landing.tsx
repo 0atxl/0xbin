@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { githubURL } from "./hosted";
 import { terrain } from "./landscape";
 import type { Theme } from "./theme";
 import "./landing.css";
@@ -179,7 +180,7 @@ export default function Landing({
         <a href="/about">Who &amp; why</a>
         <a href="/terms">Terms</a>
         <a href="/privacy">Privacy</a>
-        <a href="https://github.com/0atxl/faintly" rel="noreferrer">
+        <a href={githubURL} rel="noreferrer">
           Open source ↗
         </a>
       </footer>

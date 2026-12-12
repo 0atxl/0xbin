@@ -259,6 +259,11 @@ try {
   await hostedPage.goto(hostedWebOrigin);
   await hostedPage.getByRole("link", { name: "New paste" }).waitFor();
   assert.equal(await hostedPage.locator(".code-editor").count(), 0);
+  const githubStar = hostedPage.getByRole("link", { name: "Star on GitHub" });
+  assert.equal(
+    await githubStar.getAttribute("href"),
+    "https://github.com/0atxl/faintly",
+  );
   const landscape = hostedPage.locator(".horizon canvas");
   assert.equal(
     await landscape.evaluate(
@@ -277,6 +282,7 @@ try {
   );
   await assertNoSeriousAccessibilityIssues(hostedPage, "hosted landing page");
   await hostedPage.setViewportSize({ width: 320, height: 640 });
+  await githubStar.waitFor();
   assert.ok(
     await hostedPage
       .locator(".site-header")

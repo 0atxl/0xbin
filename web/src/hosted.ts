@@ -1,3 +1,5 @@
+export const githubURL = "https://github.com/0atxl/faintly";
+
 export const hostedPagePaths = {
   about: "/about",
   privacy: "/privacy",
