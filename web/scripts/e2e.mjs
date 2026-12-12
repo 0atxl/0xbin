@@ -297,7 +297,7 @@ try {
     await hostedPage
       .getByRole("link", { name: "GitHub", exact: true })
       .getAttribute("href"),
-    "https://github.com/0atxl/0xbin",
+    "https://github.com/0atxl/faintly",
     "hosted menu should link to the public repository",
   );
   await hostedPage.keyboard.press("Escape");

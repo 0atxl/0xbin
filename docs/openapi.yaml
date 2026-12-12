@@ -1,6 +1,6 @@
 openapi: 3.1.0
 info:
-  title: 0xbin API
+  title: Faintly API
   version: 0.1.0
   description: API for plaintext and encrypted pastes.
 paths:
@@ -241,7 +241,7 @@ components:
         password_required: { type: boolean }
       example:
         slug: calmbrightotter
-        url: https://0xbin.example/live/calmbrightotter
+        url: https://faintly.example/live/calmbrightotter
         expires_at: '2026-08-10T12:00:00Z'
         password_required: true
     LiveConfigResponse:

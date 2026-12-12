@@ -1,7 +1,6 @@
 # Faintly
 
 Share text, code or logs through a temporary three-word link. No account required.
-The service still uses the 0xbin repository, deployment names and client commands.
 
 - **New paste** opens the editor at `/app` on the hosted service. Self-hosted instances open the editor directly at `/`. Use **?** for a short walkthrough.
 - Choose **1h**, **1d** (default), **3d** or **Once**. Once requires an explicit reveal and expires unopened after three days.
@@ -43,33 +42,17 @@ words, inspired by [LocalSend](https://github.com/localsend) aliases without
 copying its vocabulary. Review changes carefully. Tests verify 128 adjectives,
 128 nouns and 2,097,152 unique adjective-adjective-noun paths.
 
-## Command-line client
+## Clients
 
-The separate Rust [`0xbin-cli`](https://github.com/0atxl/0xbin-cli) project is
-a client for this service. It uses `https://0xbin.app` by default and can also
-target a self-hosted instance.
-
-Install it with Cargo:
-
-```text
-cargo install zeroxbin-cli
-```
-
-On Arch Linux, install the AUR package with an AUR helper:
-
-```text
-yay -S 0xbin-cli
-# or: paru -S 0xbin-cli
-```
-
-The package is in the AUR, not an official Arch repository, so
-`pacman -S 0xbin-cli` is not available. See the
-[CLI release page](https://github.com/0atxl/0xbin-cli/releases) for release
-archives and checksums.
+The [Faintly CLI](https://github.com/0atxl/faintly-cli) shares text from a
+terminal. The [Faintly MCP server](https://github.com/0atxl/faintly-mcp)
+exposes the same create, get and consume operations over stdio. Both default
+to `https://0xbin.app` and support self-hosting through `OXBIN_URL`.
+See the client repositories for installation instructions and published versions.
 
 ## Self-hosting
 
-0xbin runs as one container and stores its SQLite database in `/data`. Set the
+Faintly runs as one container and stores its SQLite database in `/data`. Set the
 public URL before starting so copied links use the correct host.
 
 ```text
@@ -91,7 +74,7 @@ expiry, lock state, and the hash of the creator capability. Active
 participants, cursors, reconnect timers, and ordinary password-access sessions
 remain process-local and are rebuilt or renewed after restart. For a bind mount
 instead, replace the Compose volume with a host directory that is writable by
-the container's non-root user. Run only one 0xbin container per SQLite data
+the container's non-root user. Run only one Faintly container per SQLite data
 directory; live rooms do not support multi-instance coordination.
 
 Set `OXBIN_LIVE_ENABLED=false` before startup when the installation should
@@ -155,7 +138,7 @@ authority, and neither has a recovery flow.
 
 ## SQLite
 
-0xbin uses the pure-Go `modernc.org/sqlite` driver, so local and container
+Faintly uses the pure-Go `modernc.org/sqlite` driver, so local and container
 builds do not require CGo. The embedded schema uses SQLite `STRICT` tables,
 which require SQLite 3.37 or newer. Atomic consume operations use SQLite
 `RETURNING`, available since SQLite 3.35. The bundled driver must therefore
@@ -163,4 +146,4 @@ provide SQLite 3.37 or newer.
 
 ## Licence
 
-0xbin is released under the [MIT License](LICENSE).
+Faintly is released under the [MIT License](LICENSE).

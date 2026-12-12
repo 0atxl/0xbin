@@ -1,4 +1,4 @@
-# 0xbin Product Requirements Document
+# Faintly Product Requirements Document
 
 **Status:** Active product requirements
 **Owner:** Project maintainer  
@@ -8,7 +8,7 @@
 
 Developers and technical users frequently need to share a block of text, code, logs, or configuration without creating an account or starting a permanent document. Existing services may be unavailable, difficult to self-host, visually cluttered, permanently oriented, or unclear about encryption.
 
-0xbin should make temporary sharing immediate while giving users an optional encrypted path for sensitive content and a simple self-hosted distribution.
+Faintly should make temporary sharing immediate while giving users an optional encrypted path for sensitive content and a simple self-hosted distribution.
 
 ## 2. Goals
 
@@ -52,7 +52,7 @@ default paste flow.
 
 ### 4.3 User sharing sensitive text
 
-> When the content is sensitive, I want to encrypt it locally so the 0xbin server cannot read it.
+> When the content is sensitive, I want to encrypt it locally so the Faintly server cannot read it.
 
 ### 4.4 Self-hoster
 

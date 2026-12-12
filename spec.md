@@ -1,4 +1,4 @@
-# 0xbin Product Specification
+# Faintly Product Specification
 
 **Status:** Living specification  
 **Domain:** `0xbin.app`  
@@ -10,11 +10,11 @@ ignored `agent_docs/` directory is available.
 
 ## 1. Product
 
-0xbin is an ephemeral paste service for sharing text, code, logs, and configuration. Anyone may use the hosted instance at `0xbin.app`; the same application is open source and self-hostable.
+Faintly is an ephemeral paste service for sharing text, code, logs, and configuration. Anyone may use the hosted instance at `0xbin.app`; the same application is open source and self-hostable.
 
 Accurate public description:
 
-> 0xbin is an ephemeral paste service with memorable links, automatic expiry, and optional client-side encryption.
+> Faintly is an ephemeral paste service with memorable links, automatic expiry, and optional client-side encryption.
 
 Do not describe the entire service as zero-knowledge or private. Those properties apply only to encrypted paste contents.
 
@@ -22,7 +22,7 @@ Do not describe the entire service as zero-knowledge or private. Those propertie
 
 | Topic | Decision |
 |---|---|
-| Name and domain | 0xbin at `0xbin.app` |
+| Name and domain | Faintly at `0xbin.app` |
 | Distribution | Hosted service plus self-hosting from the same codebase |
 | Default paste mode | Unencrypted |
 | Encrypted mode | Optional toggle near the Generate action |
@@ -416,7 +416,7 @@ Deferred:
 - File/image upload
 - PostgreSQL, Redis, multiple application instances
 - CLI or MCP protocol changes; the companion CLI is maintained in the separate
-  [`0xbin-cli`](https://github.com/0atxl/0xbin-cli) repository
+  [`faintly-cli`](https://github.com/0atxl/faintly-cli) repository
 - Automatic language detection if it delays the core flow
 - Custom virtual-scroll implementation
 

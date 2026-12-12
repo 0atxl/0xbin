@@ -1,8 +1,8 @@
-# 0xbin Repository Guidance
+# Faintly Repository Guidance
 
 ## Purpose
 
-Build 0xbin as specified in `spec.md`: an ephemeral hosted and self-hosted paste service with clean three-word slugs, optional browser-side AES-GCM encryption, SQLite storage, and one-service deployment.
+Build Faintly as specified in `spec.md`: an ephemeral hosted and self-hosted paste service with clean three-word slugs, optional browser-side AES-GCM encryption, SQLite storage, and one-service deployment.
 
 Read these tracked documents before planning substantial work:
 
@@ -18,8 +18,8 @@ If documents conflict, `spec.md` wins. Do not silently change a settled decision
 
 For work that changes the public API, encrypted envelope, URL handling, or
 burn semantics, also inspect the companion
-[`0xbin-cli`](https://github.com/0atxl/0xbin-cli) contract before editing.
-The companion `0xbin-mcp` is a separate product interface that reuses the
+[`faintly-cli`](https://github.com/0atxl/faintly-cli) contract before editing.
+The companion `faintly-mcp` is a separate product interface that reuses the
 CLI library; do not add MCP runtime dependencies to this service.
 
 ## Non-Negotiable Decisions
@@ -42,7 +42,7 @@ CLI library; do not add MCP runtime dependencies to this service.
 ## Expected Repository Shape
 
 ```text
-cmd/0xbin/          Go server entry point
+cmd/faintly/          Go server entry point
 internal/           Server packages
 web/                React + TypeScript frontend
 db/migrations/      Ordered SQLite migrations

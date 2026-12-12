@@ -157,7 +157,7 @@ export default function Landing({
         <a href="/about">Who &amp; why</a>
         <a href="/terms">Terms</a>
         <a href="/privacy">Privacy</a>
-        <a href="https://github.com/0atxl/0xbin" rel="noreferrer">
+        <a href="https://github.com/0atxl/faintly" rel="noreferrer">
           Open source ↗
         </a>
       </footer>
