@@ -9,6 +9,7 @@ describe("editor languages", () => {
   it("offers only the reviewed language set", () => {
     expect(languages).toEqual([
       ["plaintext", "Plain text"],
+      ["markdown", "Markdown"],
       ["javascript", "JavaScript"],
       ["typescript", "TypeScript"],
       ["html", "HTML"],

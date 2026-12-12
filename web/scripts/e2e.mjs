@@ -107,7 +107,7 @@ async function createPaste(page, content, options = {}) {
       })
       .click();
   }
-  if (options.encrypted) await page.getByTitle("Encrypt").click();
+  if (options.encrypted) await page.locator(".encrypt-icon-toggle").click();
   await page.getByRole("button", { name: "Create", exact: true }).click();
   await page.waitForURL((url) => url.pathname !== "/");
   return page.url();
@@ -144,20 +144,20 @@ async function installLiveSocketControl(page) {
   };
 }
 
-const dataDir = await mkdtemp(join(tmpdir(), "0xbin-e2e-"));
-const binaryPath = join(dataDir, "0xbin");
+const dataDir = await mkdtemp(join(tmpdir(), "faintly-e2e-"));
+const binaryPath = join(dataDir, "faintly");
 const backendEnvironment = {
-  OXBIN_LISTEN_ADDR: `127.0.0.1:${apiPort}`,
-  OXBIN_BASE_URL: webOrigin,
-  OXBIN_DATA_DIR: dataDir,
-  OXBIN_LIVE_MAX_WRITERS: "2",
-  OXBIN_LIVE_MAX_VIEWERS: "1",
-  OXBIN_LIVE_MAX_PARTICIPANTS: "3",
-  OXBIN_LIVE_CREATE_RATE: "100/1h",
-  OXBIN_LIVE_CONNECTION_RATE: "600/1m",
-  OXBIN_LIVE_HEARTBEAT_INTERVAL: "5s",
-  OXBIN_LIVE_RECONNECT_GRACE: "5s",
-  OXBIN_LIVE_PARTICIPANT_TIMEOUT: "10s",
+  FAINTLY_LISTEN_ADDR: `127.0.0.1:${apiPort}`,
+  FAINTLY_BASE_URL: webOrigin,
+  FAINTLY_DATA_DIR: dataDir,
+  FAINTLY_LIVE_MAX_WRITERS: "2",
+  FAINTLY_LIVE_MAX_VIEWERS: "1",
+  FAINTLY_LIVE_MAX_PARTICIPANTS: "3",
+  FAINTLY_LIVE_CREATE_RATE: "100/1h",
+  FAINTLY_LIVE_CONNECTION_RATE: "600/1m",
+  FAINTLY_LIVE_HEARTBEAT_INTERVAL: "5s",
+  FAINTLY_LIVE_RECONNECT_GRACE: "5s",
+  FAINTLY_LIVE_PARTICIPANT_TIMEOUT: "10s",
 };
 let backendProcess;
 let browser;
@@ -175,7 +175,7 @@ async function restartBackend() {
 
 try {
   progress("building Go server");
-  await execFileAsync("go", ["build", "-o", binaryPath, "./cmd/0xbin"], {
+  await execFileAsync("go", ["build", "-o", binaryPath, "./cmd/faintly"], {
     cwd: root,
   });
   await startBackend();
@@ -185,7 +185,7 @@ try {
     [viteEntryPoint, "--host", "127.0.0.1", "--port", `${webPort}`],
     {
       cwd: webDirectory,
-      env: { OXBIN_API_PROXY_TARGET: apiOrigin },
+      env: { FAINTLY_API_PROXY_TARGET: apiOrigin },
     },
   );
   await waitFor(webOrigin);
@@ -196,8 +196,8 @@ try {
     {
       cwd: webDirectory,
       env: {
-        OXBIN_API_PROXY_TARGET: apiOrigin,
-        OXBIN_HOSTED_PREVIEW: "true",
+        FAINTLY_API_PROXY_TARGET: apiOrigin,
+        FAINTLY_HOSTED_PREVIEW: "true",
       },
     },
   );
@@ -226,13 +226,19 @@ try {
   );
   assert.equal(
     await page
-      .getByTitle("Encrypt")
+      .locator(".encrypt-icon-toggle")
       .evaluate((control) => Math.round(control.getBoundingClientRect().width)),
     32,
     "paste encryption should use the compact icon-only control",
   );
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.getByTitle("Encrypt").click();
+  await page.locator(".encrypt-icon-toggle").hover();
+  await page
+    .locator(".control-tip")
+    .filter({ hasText: "Encrypt in your browser" })
+    .waitFor();
+  assert.equal(await page.locator("[title]").count(), 0);
+  await page.locator(".encrypt-icon-toggle").click();
   await expectVisible(page, "The key stays in the copied link.");
   await assert.equal(
     await page
@@ -250,6 +256,78 @@ try {
   );
 
   const hostedPage = await context.newPage();
+  await hostedPage.goto(hostedWebOrigin);
+  await hostedPage.getByRole("link", { name: "New paste" }).waitFor();
+  assert.equal(await hostedPage.locator(".code-editor").count(), 0);
+  const githubStar = hostedPage.getByRole("link", { name: "Star on GitHub" });
+  assert.equal(
+    await githubStar.getAttribute("href"),
+    "https://github.com/0atxl/faintly",
+  );
+  const landscape = hostedPage.locator(".horizon canvas");
+  assert.equal(
+    await landscape.evaluate(
+      (canvas) => getComputedStyle(canvas).animationName,
+    ),
+    "horizon-sweep",
+  );
+  await hostedPage.emulateMedia({ reducedMotion: "reduce" });
+  await hostedPage.getByRole("button", { name: "Play landscape" }).waitFor();
+  assert.equal(
+    await hostedPage
+      .locator(".landing")
+      .evaluate((landing) => landing.getAnimations({ subtree: true }).length),
+    0,
+    "reduced motion should skip all landing reveals",
+  );
+  await assertNoSeriousAccessibilityIssues(hostedPage, "hosted landing page");
+  await hostedPage.setViewportSize({ width: 320, height: 640 });
+  await githubStar.waitFor();
+  assert.ok(
+    await hostedPage
+      .locator(".site-header")
+      .evaluate((header) => header.scrollWidth <= header.clientWidth),
+    "landing navigation must fit on a narrow phone",
+  );
+  await hostedPage.getByRole("link", { name: "Features" }).click();
+  await hostedPage.waitForURL(hostedWebOrigin + "/#features");
+  assert.ok(
+    await hostedPage.locator(".landing").evaluate((el) => el.scrollTop > 0),
+  );
+  const toggle = hostedPage.locator(".theme-toggle");
+  const initialTheme = await hostedPage
+    .locator("html")
+    .getAttribute("data-theme");
+  await toggle.click();
+  assert.notEqual(
+    await hostedPage.locator("html").getAttribute("data-theme"),
+    initialTheme,
+  );
+  await hostedPage.emulateMedia({ reducedMotion: "no-preference" });
+  await toggle.click();
+  await hostedPage.waitForFunction(
+    (expected) => document.documentElement.dataset.theme === expected,
+    initialTheme,
+  );
+  await hostedPage.setViewportSize({ width: 1280, height: 720 });
+  await hostedPage.getByRole("link", { name: "New paste" }).click();
+  await hostedPage.waitForURL(hostedWebOrigin + "/app");
+  await hostedPage.getByRole("button", { name: "Try sample" }).click();
+  await hostedPage
+    .locator(".cm-content")
+    .getByText("Hello from Faintly!")
+    .waitFor();
+  await hostedPage.getByRole("button", { name: "Next" }).click();
+  await expectVisible(hostedPage, "Decide who can read it");
+  await hostedPage.getByRole("button", { name: "Next" }).click();
+  await hostedPage.getByRole("button", { name: "Done" }).click();
+  await hostedPage.reload();
+  await hostedPage.locator(".cm-content").waitFor();
+  assert.equal(await hostedPage.locator(".paste-guide").count(), 0);
+  await hostedPage.getByRole("button", { name: "Paste guide" }).click();
+  await expectVisible(hostedPage, "Start with text");
+  await hostedPage.keyboard.press("Escape");
+  await hostedPage.locator(".paste-guide").waitFor({ state: "hidden" });
   await hostedPage.goto(`${hostedWebOrigin}/privacy`);
   await expectVisible(hostedPage, "Privacy & reports");
   await expectVisible(hostedPage, "hello@atulk.me");
@@ -269,7 +347,7 @@ try {
     await hostedPage
       .getByRole("link", { name: "GitHub", exact: true })
       .getAttribute("href"),
-    "https://github.com/0atxl/0xbin",
+    "https://github.com/0atxl/faintly",
     "hosted menu should link to the public repository",
   );
   await hostedPage.keyboard.press("Escape");
@@ -325,9 +403,94 @@ try {
     "validation should use the notification stack instead of bottom text",
   );
 
+  progress(
+    "checking Markdown preview, clipboard, download and untrusted markup",
+  );
+  await page.goto(webOrigin);
+  const md = [
+    "# Notes",
+    "",
+    "- [x] Ready",
+    "",
+    "```js",
+    "const n = 1;",
+    "```",
+    "",
+    "![External](https://example.invalid/image.png)",
+    "",
+    "[unsafe](javascript:alert)",
+    "",
+    '<img src="https://example.invalid/image.png" onerror="alert(1)">',
+  ].join("\n");
+  const button = (name) => page.getByRole("button", { name, exact: true });
+  await button("Plain text").click();
+  await button("Markdown").click();
+  await page.locator(".cm-content").fill(md);
+  await button("Split Markdown view").click();
+  const preview = page.getByRole("region", { name: "Rendered Markdown" });
+  await preview.getByRole("heading", { name: "Notes" }).waitFor();
+  assert.equal(await preview.locator("img, script, a").count(), 0);
+  await preview.locator("pre code span").first().waitFor();
+  const divider = page.getByRole("separator", {
+    name: "Resize Markdown panes",
+  });
+  await divider.press("ArrowRight");
+  assert.equal(await divider.getAttribute("aria-valuenow"), "55");
+  await button("Copy code").click();
+  assert.equal(
+    await page.evaluate(() => navigator.clipboard.readText()),
+    "const n = 1;",
+  );
+  await page.setViewportSize({ width: 375, height: 812 });
+  await divider.waitFor({ state: "hidden" });
+  await page.keyboard.press("Control+Shift+v");
+  await preview.waitFor();
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await button("Markdown source").click();
+  await page.getByPlaceholder("Untitled paste").fill("notes.md");
+  await page.locator(".encrypt-icon-toggle").click();
+  await button("Create").click();
+  await page.waitForURL((url) => url.pathname !== "/");
+  await preview.getByRole("heading", { name: "Notes" }).waitFor();
+  assert.equal(await page.locator(".cm-content").isVisible(), false);
+  await button("Copy text").click();
+  assert.equal(await page.evaluate(() => navigator.clipboard.readText()), md);
+  const download = page.waitForEvent("download");
+  await button("Download").click();
+  assert.equal((await download).suggestedFilename(), "notes.md");
+  await button("Search").click();
+  await page.locator(".cm-content").waitFor();
+
+  progress("checking independent Markdown views in a live room");
+  await page.goto(webOrigin + "/live");
+  await button("Plain text").click();
+  await button("Markdown").click();
+  await page.locator(".cm-content").fill("# First draft");
+  await button("Split Markdown view").click();
+  await button("Create").click();
+  await page.waitForURL((url) => url.pathname.startsWith("/live/"));
+  await expectLiveConnected(page);
+  await page.locator(".md-divider").waitFor();
+  const readerContext = await browser.newContext({
+    viewport: { width: 375, height: 740 },
+  });
+  const reader = await readerContext.newPage();
+  await reader.goto(page.url());
+  await expectLiveConnected(reader);
+  await reader
+    .getByRole("button", { name: "Markdown preview", exact: true })
+    .click();
+  await reader.getByRole("heading", { name: "First draft" }).waitFor();
+  await page.locator(".live-code-editor .cm-content").fill("# Updated draft");
+  await reader.getByRole("heading", { name: "Updated draft" }).waitFor();
+  assert.equal(await page.locator(".md-divider").isVisible(), true);
+  assert.equal(await reader.locator(".cm-content").isVisible(), false);
+  await readerContext.close();
+  await button("Markdown source").click();
+
   progress("checking LiveBin room, tabs, collaboration, and paste export");
   await page.goto(webOrigin);
-  await page.getByRole("button", { name: "Open LiveBin" }).click();
+  await page.getByRole("button", { name: "Open Faintly Live" }).click();
   const liveCreateTabName = page.getByLabel("Tab name");
   assert.equal(
     await liveCreateTabName.inputValue(),
@@ -695,13 +858,13 @@ try {
   const simultaneousCredentials = await Promise.all([
     collaborator.evaluate(() => {
       const key = Object.keys(localStorage).find((candidate) =>
-        candidate.startsWith("0xbin.live.identity.v1:"),
+        candidate.startsWith("faintly.live.identity.v1:"),
       );
       return key ? JSON.parse(localStorage.getItem(key)).credential : undefined;
     }),
     simultaneousCollaboratorTab.evaluate(() => {
       const key = Object.keys(localStorage).find((candidate) =>
-        candidate.startsWith("0xbin.live.identity.v1:"),
+        candidate.startsWith("faintly.live.identity.v1:"),
       );
       return key ? JSON.parse(localStorage.getItem(key)).credential : undefined;
     }),
@@ -1402,7 +1565,7 @@ try {
   );
   await acknowledgementPage.goto(webOrigin);
   await acknowledgementPage
-    .getByRole("button", { name: "Open LiveBin" })
+    .getByRole("button", { name: "Open Faintly Live" })
     .click();
   await acknowledgementPage
     .locator(".live-create-canvas .cm-content")
@@ -1421,7 +1584,7 @@ try {
       request.method() === "GET" &&
       new URL(response.url()).pathname ===
         `/api/v1/live/${new URL(acknowledgementRoomURL).pathname.split("/").pop()}` &&
-      request.headers()["x-0xbin-live-client-id"] !== undefined
+      request.headers()["x-faintly-live-client-id"] !== undefined
     );
   });
   const acknowledgementEditor = acknowledgementPage.locator(
@@ -1545,7 +1708,9 @@ try {
     },
   );
   await disagreementPage.goto(webOrigin);
-  await disagreementPage.getByRole("button", { name: "Open LiveBin" }).click();
+  await disagreementPage
+    .getByRole("button", { name: "Open Faintly Live" })
+    .click();
   await disagreementPage
     .locator(".live-create-canvas .cm-content")
     .fill("revision");
@@ -1650,7 +1815,9 @@ try {
     },
   );
   await validationPage.goto(webOrigin);
-  await validationPage.getByRole("button", { name: "Open LiveBin" }).click();
+  await validationPage
+    .getByRole("button", { name: "Open Faintly Live" })
+    .click();
   await validationPage
     .locator(".live-create-canvas .cm-content")
     .fill("accepted");
@@ -1703,7 +1870,7 @@ try {
   const stalePage = await staleContext.newPage();
   const staleSocket = await installLiveSocketControl(stalePage);
   await stalePage.goto(webOrigin);
-  await stalePage.getByRole("button", { name: "Open LiveBin" }).click();
+  await stalePage.getByRole("button", { name: "Open Faintly Live" }).click();
   await stalePage.locator(".live-create-canvas .cm-content").fill("base");
   await stalePage.getByRole("button", { name: "Create", exact: true }).click();
   await stalePage.waitForURL((url) => url.pathname.startsWith("/live/"));
@@ -1722,7 +1889,7 @@ try {
   await stalePage.route(
     new RegExp(`/api/v1/live/${staleSlug}$`),
     async (route) => {
-      if (!route.request().headers()["x-0xbin-live-client-id"]) {
+      if (!route.request().headers()["x-faintly-live-client-id"]) {
         await route.continue();
         return;
       }
@@ -1852,7 +2019,7 @@ try {
     });
   });
   await failedPage.goto(webOrigin);
-  await failedPage.getByRole("button", { name: "Open LiveBin" }).click();
+  await failedPage.getByRole("button", { name: "Open Faintly Live" }).click();
   await failedPage.locator(".live-create-canvas .cm-content").fill("recover");
   await failedPage.getByRole("button", { name: "Create", exact: true }).click();
   await failedPage.waitForURL((url) => url.pathname.startsWith("/live/"));
@@ -1862,7 +2029,7 @@ try {
   await failedPage.route(
     new RegExp(`/api/v1/live/${failedSlug}$`),
     async (route) => {
-      if (!route.request().headers()["x-0xbin-live-client-id"]) {
+      if (!route.request().headers()["x-faintly-live-client-id"]) {
         await route.continue();
         return;
       }
@@ -1904,8 +2071,8 @@ try {
 
   progress("checking protected LiveBin access and hostile text rendering");
   await page.goto(webOrigin);
-  await page.getByRole("button", { name: "Open LiveBin" }).click();
-  await page.getByTitle("Require password").click();
+  await page.getByRole("button", { name: "Open Faintly Live" }).click();
+  await page.locator(".live-password-toggle").click();
   await page.getByRole("button", { name: "Create", exact: true }).click();
   await expectVisible(page, "Password is required.");
   const protectedPassword = page.getByPlaceholder("Password");
@@ -1957,7 +2124,7 @@ try {
     .context()
     .cookies(`${apiOrigin}/api/v1/live/${protectedSlug}`);
   const protectedCreatorToken = protectedCreatorCookies.find(
-    (cookie) => cookie.name === "oxbin_live_creator",
+    (cookie) => cookie.name === "faintly_live_creator",
   );
   assert.ok(
     protectedCreatorToken?.httpOnly,
@@ -1976,7 +2143,7 @@ try {
     protectedPendingText,
     "the pending renewal edit must exist before authentication begins",
   );
-  await page.context().clearCookies({ name: "oxbin_live_session" });
+  await page.context().clearCookies({ name: "faintly_live_session" });
   await page.context().setOffline(false);
   await expectVisible(page, "Room password");
   await assert.equal(
@@ -2023,7 +2190,7 @@ try {
   assert.equal(
     renewedCreatorCookies.some(
       (cookie) =>
-        cookie.name === "oxbin_live_creator" &&
+        cookie.name === "faintly_live_creator" &&
         cookie.value === protectedCreatorToken.value,
     ),
     true,
@@ -2079,7 +2246,7 @@ try {
   progress(
     "checking protected participant reauthentication after access expiry",
   );
-  await protectedContext.clearCookies({ name: "oxbin_live_session" });
+  await protectedContext.clearCookies({ name: "faintly_live_session" });
   await protectedVisitorSocket.disconnect();
   await expectVisible(protectedVisitor, "Room password");
   await protectedVisitor.getByLabel("Room password").fill("correct horse");
@@ -2092,7 +2259,9 @@ try {
   const reconnectCreatorSocket =
     await installLiveSocketControl(reconnectCreator);
   await reconnectCreator.goto(webOrigin);
-  await reconnectCreator.getByRole("button", { name: "Open LiveBin" }).click();
+  await reconnectCreator
+    .getByRole("button", { name: "Open Faintly Live" })
+    .click();
   await reconnectCreator
     .getByRole("button", { name: "Create", exact: true })
     .click();
@@ -2102,7 +2271,7 @@ try {
   await reconnectCreator.locator(".live-connection-status").click();
   await expectCreatorLockControl(reconnectCreator);
   await reconnectCreator.locator(".live-connection-status").click();
-  await reconnectContext.clearCookies({ name: "oxbin_live_session" });
+  await reconnectContext.clearCookies({ name: "faintly_live_session" });
   await reconnectCreatorSocket.disconnect();
   await expectLiveConnected(reconnectCreator);
   await assert.equal(
@@ -2123,7 +2292,7 @@ try {
   const overflowContext = await browser.newContext();
   const owner = await ownerContext.newPage();
   await owner.goto(webOrigin);
-  await owner.getByRole("button", { name: "Open LiveBin" }).click();
+  await owner.getByRole("button", { name: "Open Faintly Live" }).click();
   await owner
     .locator(".live-create-canvas .cm-content")
     .fill("creator controls coverage");
@@ -2155,14 +2324,14 @@ try {
   );
   assert.equal(
     ownerCookies.some(
-      (cookie) => cookie.name === "oxbin_live_session" && cookie.httpOnly,
+      (cookie) => cookie.name === "faintly_live_session" && cookie.httpOnly,
     ),
     true,
     "creator authority should remain in an HttpOnly session cookie",
   );
   assert.equal(
     ownerCookies.some(
-      (cookie) => cookie.name === "oxbin_live_creator" && cookie.httpOnly,
+      (cookie) => cookie.name === "faintly_live_creator" && cookie.httpOnly,
     ),
     true,
     "creator capability should remain in a room-scoped HttpOnly cookie",
@@ -2179,16 +2348,16 @@ try {
           )
           .join("\n");
         return (
-          !storage.includes("oxbin_live_session") &&
-          !storage.includes("oxbin_live_creator") &&
+          !storage.includes("faintly_live_session") &&
+          !storage.includes("faintly_live_creator") &&
           tokens.every((token) => !storage.includes(token))
         );
       },
       ownerCookies
         .filter(
           (cookie) =>
-            cookie.name === "oxbin_live_session" ||
-            cookie.name === "oxbin_live_creator",
+            cookie.name === "faintly_live_session" ||
+            cookie.name === "faintly_live_creator",
         )
         .map((cookie) => cookie.value),
     ),
@@ -2270,6 +2439,8 @@ try {
   await ownerContext.close();
   await writerContext.close();
   await overflowContext.close();
+
+  await checkSplitWorkspace(browser);
 
   progress("checking plaintext paste and search");
   const plaintextURL = await createPaste(page, "package main\npackage docs\n", {
@@ -2440,7 +2611,7 @@ try {
   });
   await assert.equal(
     await page
-      .getByRole("button", { name: "0xbin: create a new paste" })
+      .getByRole("button", { name: "Faintly: create a new paste" })
       .count(),
     0,
     "key gate should not show application chrome",
@@ -2461,11 +2632,22 @@ try {
   await page.getByRole("button", { name: "Decrypt" }).click();
   await expectVisible(page, secret);
 
+  await page.getByRole("button", { name: "Copy link", exact: true }).click();
+  await expectVisible(page, "Link copied");
+  assert.ok(
+    (await page.evaluate(() => navigator.clipboard.readText())) ===
+      encryptedURL,
+    "copy must include the supplied key",
+  );
   progress("checking burn-after-read flow");
   const burnURL = await createPaste(page, "destroy me", { lifetime: "Once" });
   await expectVisible(page, "View-once paste");
   await page.getByRole("button", { name: "Reveal and destroy" }).click();
   await expectVisible(page, "destroy me");
+  assert.equal(
+    await page.getByRole("button", { name: "Copy link", exact: true }).count(),
+    0,
+  );
   await page.goto(burnURL);
   await expectVisible(page, "Paste unavailable");
 
@@ -2494,13 +2676,13 @@ try {
   await expectVisible(page, "10000");
 
   const hostilePasteURL = await createServerPaste(
-    '<img src=x onerror="window.__0xbinXSS=true">\n<script>window.__0xbinXSS=true</script>',
+    '<img src=x onerror="window.__faintlyXSS=true">\n<script>window.__faintlyXSS=true</script>',
     "untrusted.html",
   );
   await page.goto(hostilePasteURL);
   await expectVisible(page, "untrusted.html");
   await assert.equal(
-    await page.evaluate(() => "__0xbinXSS" in window),
+    await page.evaluate(() => "__faintlyXSS" in window),
     false,
     "paste content must not execute as HTML or script",
   );
@@ -2630,3 +2812,308 @@ async function createServerPaste(content, title) {
 }
 
 console.log("Browser journeys passed.");
+
+async function checkSplitWorkspace(browser) {
+  progress("checking LiveBin pane presets, resizing, and collaboration");
+  const ownerContext = await browser.newContext({
+    viewport: { width: 1280, height: 900 },
+    reducedMotion: "reduce",
+  });
+  const peerContext = await browser.newContext({
+    viewport: { width: 1280, height: 900 },
+    reducedMotion: "reduce",
+  });
+  const lateContext = await browser.newContext({
+    viewport: { width: 1280, height: 900 },
+    reducedMotion: "reduce",
+  });
+  const owner = await ownerContext.newPage();
+  const peer = await peerContext.newPage();
+  async function checkSnapGuide(divider, orientation) {
+    const group = owner
+      .locator(".live-split-group")
+      .filter({ has: divider })
+      .last();
+    const guide = group.locator(":scope > .live-snap-guide");
+    await guide.waitFor({ state: "hidden" });
+    const bounds = await divider.boundingBox();
+    const groupBounds = await group.boundingBox();
+    assert.ok(bounds && groupBounds, "resizable group is visible");
+    const x = bounds.x + bounds.width / 2;
+    const y = bounds.y + bounds.height / 2;
+    await owner.mouse.move(x, y);
+    await owner.mouse.down();
+    try {
+      await owner.mouse.move(
+        x + (orientation === "horizontal" ? 36 : 0),
+        y + (orientation === "vertical" ? 36 : 0),
+        { steps: 4 },
+      );
+      await guide.waitFor({ state: "visible" });
+      assert.equal(
+        await owner.locator(".live-snap-guide:visible").count(),
+        1,
+        "only the dragged divider shows a guide",
+      );
+      const line = await guide.boundingBox();
+      assert.ok(line);
+      const actual = orientation === "horizontal" ? line.x : line.y;
+      const expected =
+        orientation === "horizontal"
+          ? groupBounds.x + groupBounds.width / 2
+          : groupBounds.y + groupBounds.height / 2;
+      assert.ok(
+        Math.abs(actual - expected) <= 2,
+        "guide stays at the preset snap position while the divider moves",
+      );
+      await owner.mouse.move(x, y, { steps: 4 });
+    } finally {
+      await owner.mouse.up();
+    }
+    await guide.waitFor({ state: "hidden" });
+  }
+  try {
+    await owner.goto(`${webOrigin}/live`);
+    await owner.locator(".cm-content").fill("first document");
+    await owner.getByRole("button", { name: "Create", exact: true }).click();
+    await owner.waitForURL((url) => url.pathname.startsWith("/live/"));
+    await expectLiveConnected(owner);
+    await owner
+      .getByRole("button", { name: "Split view", exact: true })
+      .click();
+    const pane = (index) => owner.locator(`[data-pane-index="${index}"]`);
+    await pane(1).getByRole("button", { name: "New tab" }).click();
+    const first = pane(0).locator(".cm-content");
+    const second = pane(1).locator(".cm-content");
+    await second.fill("second document");
+    await peer.goto(owner.url());
+    await expectLiveConnected(peer);
+    await peer.waitForFunction(
+      () => document.querySelectorAll(".live-editor-pane").length === 2,
+    );
+    assert.equal(
+      await peer
+        .getByRole("button", { name: "Follow creator", exact: true })
+        .getAttribute("aria-pressed"),
+      "true",
+      "new participants follow the creator preset",
+    );
+    const peerEditor = peer.locator('[data-pane-index="0"] .cm-content');
+    const peerDividerBefore = await peer
+      .getByRole("separator", { name: "Resize columns" })
+      .getAttribute("aria-valuenow");
+    await first.click();
+    await first.press("ControlOrMeta+A");
+    await first.pressSequentially("shared first");
+    await peer.getByText("shared first", { exact: true }).waitFor();
+    await peerEditor.press("End");
+    await peerEditor.pressSequentially(" peer");
+    await first.getByText("shared first peer", { exact: true }).waitFor();
+    await pane(0).locator(".live-remote-caret-line").first().waitFor();
+    assert.equal(
+      await pane(1).locator(".live-remote-caret-line").count(),
+      0,
+      "remote cursor stays in its document",
+    );
+
+    const divider = owner.getByRole("separator", { name: "Resize columns" });
+    await checkSnapGuide(divider, "horizontal");
+    const before = Number(await divider.getAttribute("aria-valuenow"));
+    await divider.focus();
+    await divider.press("ArrowRight");
+    await owner.waitForFunction(
+      (initial) =>
+        Number(
+          document
+            .querySelector('[aria-label="Resize columns"]')
+            .getAttribute("aria-valuenow"),
+        ) > initial,
+      before,
+    );
+    const dividerPosition = await divider.evaluate((element) => {
+      const line = getComputedStyle(element, "::after");
+      return {
+        lineOffset: parseFloat(line.left),
+        handleWidth: element.getBoundingClientRect().width,
+      };
+    });
+    assert.ok(
+      dividerPosition.lineOffset >= 0 &&
+        dividerPosition.lineOffset <= dividerPosition.handleWidth,
+      "divider line remains inside the moving handle",
+    );
+    const resized = await divider.getAttribute("aria-valuenow");
+    assert.equal(
+      await peer
+        .getByRole("separator", { name: "Resize columns" })
+        .getAttribute("aria-valuenow"),
+      peerDividerBefore,
+      "manual resizing stays personal",
+    );
+    const peerDivider = peer.getByRole("separator", { name: "Resize columns" });
+    await peerDivider.focus();
+    await peerDivider.press("ArrowLeft");
+    await peer.waitForFunction(
+      (before) =>
+        document
+          .querySelector('[aria-label="Resize columns"]')
+          ?.getAttribute("aria-valuenow") !== before,
+      peerDividerBefore,
+    );
+    assert.equal(
+      await peer
+        .getByRole("button", { name: "Follow creator", exact: true })
+        .getAttribute("aria-pressed"),
+      "true",
+      "manual resize preserves following",
+    );
+    await owner.getByRole("button", { name: "Two rows" }).click();
+    await owner.getByRole("separator", { name: "Resize rows" }).waitFor();
+    await checkSnapGuide(
+      owner.getByRole("separator", { name: "Resize rows" }),
+      "vertical",
+    );
+    await owner.getByRole("button", { name: "Three columns" }).click();
+    await pane(2).getByRole("button", { name: "New tab" }).click();
+    await pane(2).locator(".cm-content").fill("third document");
+    await owner.getByRole("button", { name: "Four-pane grid" }).click();
+    await pane(3).getByRole("button", { name: "New tab" }).click();
+    await pane(3).locator(".cm-content").fill("fourth document");
+    assert.equal(await owner.locator(".live-editor-pane").count(), 4);
+    await owner.getByRole("separator", { name: "Resize grid rows" }).waitFor();
+    await checkSnapGuide(
+      owner.getByRole("separator", { name: "Resize top columns" }),
+      "horizontal",
+    );
+    await pane(0).getByRole("button", { name: "Move pane 1" }).dragTo(pane(3));
+    await owner.waitForFunction(
+      () =>
+        document.querySelector(
+          '[data-pane-index="3"] .live-pane-document > span',
+        )?.textContent === "tab1",
+    );
+    assert.equal(
+      await pane(0).locator(".live-pane-document").getAttribute("data-value"),
+      await pane(0).getAttribute("data-document-id"),
+    );
+    await pane(3).locator(".cm-content").click();
+    await owner.getByRole("button", { name: "Close split view" }).click();
+    await owner.waitForFunction(
+      () => document.querySelectorAll(".live-editor-pane").length === 1,
+    );
+    assert.equal(
+      await liveEditorText(owner.locator(".cm-content")),
+      "shared first peer",
+    );
+    await owner
+      .getByRole("button", { name: "Split view", exact: true })
+      .click();
+    await owner.waitForFunction(
+      () => document.querySelectorAll(".live-editor-pane").length === 4,
+    );
+    await owner.getByRole("button", { name: "Two columns" }).click();
+    await owner.getByRole("separator", { name: "Resize columns" }).waitFor();
+    assert.equal(
+      await divider.getAttribute("aria-valuenow"),
+      resized,
+      "preset sizes are remembered",
+    );
+    await assertNoSeriousAccessibilityIssues(owner, "split workspace");
+
+    await ownerContext.setOffline(true);
+    await expectLiveState(owner, "Offline");
+    const editors = owner.locator(".live-editor-pane .cm-content");
+    await editors.nth(0).press("End");
+    await editors.nth(0).pressSequentially(" offline");
+    await editors.nth(1).press("End");
+    await editors.nth(1).pressSequentially(" offline");
+    await ownerContext.setOffline(false);
+    await expectLiveConnected(owner);
+    await peer.waitForFunction(async () => {
+      const response = await fetch(
+        `/api/v1/live/${location.pathname.split("/").pop()}`,
+      );
+      const room = await response.json();
+      return (
+        room.documents.filter((document) =>
+          document.content.endsWith(" offline"),
+        ).length >= 2
+      );
+    });
+    await owner.setViewportSize({ width: 390, height: 844 });
+    await owner.waitForFunction(
+      () => document.querySelectorAll(".live-editor-pane").length === 1,
+    );
+    assert.equal(
+      await owner.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+      true,
+    );
+    await owner.setViewportSize({ width: 1280, height: 900 });
+    await owner.getByRole("separator", { name: "Resize columns" }).waitFor();
+    assert.equal(
+      await owner.locator(".live-editor-pane").count(),
+      2,
+      "desktop split returns after a narrow viewport",
+    );
+    await peer
+      .getByRole("button", { name: "Three columns", exact: true })
+      .click();
+    await peer.waitForFunction(
+      () => document.querySelectorAll(".live-editor-pane").length === 3,
+    );
+    assert.equal(
+      await peer
+        .getByRole("button", { name: "Follow creator", exact: true })
+        .getAttribute("aria-pressed"),
+      "false",
+    );
+    await peer.reload();
+    await expectLiveConnected(peer);
+    await peer.waitForFunction(
+      () => document.querySelectorAll(".live-editor-pane").length === 3,
+    );
+    await owner
+      .getByRole("button", { name: "Four-pane grid", exact: true })
+      .click();
+    await owner.waitForFunction(
+      () => document.querySelectorAll(".live-editor-pane").length === 4,
+    );
+    assert.equal(
+      await peer.locator(".live-editor-pane").count(),
+      3,
+      "personal preset ignores creator changes",
+    );
+    await peer
+      .getByRole("button", { name: "Follow creator", exact: true })
+      .click();
+    await peer.waitForFunction(
+      () => document.querySelectorAll(".live-editor-pane").length === 4,
+    );
+    await owner
+      .getByRole("button", { name: "Close split view", exact: true })
+      .click();
+    await peer.waitForFunction(
+      () => document.querySelectorAll(".live-editor-pane").length === 1,
+    );
+    await owner
+      .getByRole("button", { name: "Split view", exact: true })
+      .click();
+    await peer.waitForFunction(
+      () => document.querySelectorAll(".live-editor-pane").length === 4,
+    );
+    const roomURL = owner.url();
+    await owner.close();
+    const late = await lateContext.newPage();
+    await late.goto(roomURL);
+    await expectLiveConnected(late);
+    await late.waitForFunction(
+      () => document.querySelectorAll(".live-editor-pane").length === 4,
+    );
+  } finally {
+    await ownerContext.close();
+    await peerContext.close();
+    await lateContext.close();
+  }
+}

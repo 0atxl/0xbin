@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/0atxl/0xbin/internal/paste"
-	"github.com/0atxl/0xbin/internal/storage/sqlite"
+	"github.com/0atxl/faintly/internal/paste"
+	"github.com/0atxl/faintly/internal/storage/sqlite"
 )
 
 func TestCreatePasteAccepts72HourExpiry(t *testing.T) {

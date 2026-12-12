@@ -100,12 +100,12 @@ describe("browser crypto", () => {
   it("requires exactly 32 key bytes and accepts raw keys or complete URLs", () => {
     expect(keyFromFragmentOrURL(fixedKey)).toBe(fixedKey);
     expect(
-      keyFromFragmentOrURL(`https://0xbin.app/quietbrightotter#${fixedKey}`),
+      keyFromFragmentOrURL(`https://faintly.cv/quietbrightotter#${fixedKey}`),
     ).toBe(fixedKey);
     expect(() => keyFromFragmentOrURL("AAECAw")).toThrow(DecryptionError);
   });
 
-  it.each(["", "#", "not/base64", "https://%", "https://0xbin.app/paste"])(
+  it.each(["", "#", "not/base64", "https://%", "https://faintly.cv/paste"])(
     "reports malformed key input generically: %s",
     (input) => {
       expect(() => keyFromFragmentOrURL(input)).toThrow(DecryptionError);
@@ -152,7 +152,7 @@ describe("browser crypto", () => {
 
   it("keeps the key out of the constructed HTTP request", () => {
     const shareURL = withKeyFragment(
-      "https://0xbin.app/quietbrightotter",
+      "https://faintly.cv/quietbrightotter",
       fixedKey,
     );
     const destination = new URL(shareURL);

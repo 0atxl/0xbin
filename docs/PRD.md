@@ -1,4 +1,4 @@
-# 0xbin Product Requirements Document
+# Faintly Product Requirements Document
 
 **Status:** Active product requirements
 **Owner:** Project maintainer  
@@ -8,7 +8,7 @@
 
 Developers and technical users frequently need to share a block of text, code, logs, or configuration without creating an account or starting a permanent document. Existing services may be unavailable, difficult to self-host, visually cluttered, permanently oriented, or unclear about encryption.
 
-0xbin should make temporary sharing immediate while giving users an optional encrypted path for sensitive content and a simple self-hosted distribution.
+Faintly should make temporary sharing immediate while giving users an optional encrypted path for sensitive content and a simple self-hosted distribution.
 
 ## 2. Goals
 
@@ -52,7 +52,7 @@ default paste flow.
 
 ### 4.3 User sharing sensitive text
 
-> When the content is sensitive, I want to encrypt it locally so the 0xbin server cannot read it.
+> When the content is sensitive, I want to encrypt it locally so the Faintly server cannot read it.
 
 ### 4.4 Self-hoster
 
@@ -220,6 +220,10 @@ Requirements use `FR-<area>-<number>` identifiers.
 
 ### 7.8 Self-hosting
 
+The editor opens at `/` by default on every hostname. Only the official
+deployment sets `FAINTLY_HOSTED=true` to enable the landing page and operator
+policies. `FAINTLY_BASE_URL` controls public URLs independently.
+
 - **FR-HOST-01:** Official image runs as one application container.
 - **FR-HOST-02:** SQLite data persists through one mounted directory/volume.
 - **FR-HOST-03:** Configuration is validated at startup.
@@ -312,6 +316,14 @@ refine implementation detail when they are available.
 
 ### 8.1 Creation state
 
+- The hosted introduction offers a paste and, when enabled, a live room.
+  Animation can be paused and respects reduced motion.
+- Offer a skippable, replayable four-step guide on first editor use. Explain
+  text entry, lifetime, encryption and creation without blocking editing.
+  Remember dismissal locally when possible. Never publish a sample automatically.
+- Keep help out of shared links and security gates. Use compact controls with
+  keyboard-accessible descriptions and feedback on touch devices.
+
 - Empty, editing, validating, encrypting, submitting, success, and failure states
 - Size counter and clear limit feedback
 - Keyboard-accessible controls and logical focus order
@@ -322,6 +334,14 @@ refine implementation detail when they are available.
   access fails
 
 ### 8.2 Viewer state
+
+- Offer Markdown source, rendered preview and a resizable split with linked
+  scrolling on wide screens. Narrow screens use one view at a time. Remember
+  editing preferences locally. Shared Markdown opens rendered after any
+  required reveal or decryption. Copy, search and .md download use the source.
+- Render headings, lists, tasks, links, tables, quotes and code blocks with
+  individual copy actions. Treat HTML as text and show image descriptions
+  without fetching URLs. Live participants can choose views independently.
 
 - Loading, plaintext-ready, encrypted-key-required, decrypting, decrypted-ready, burn-confirmation, not-found, and service-error states
 - Copy success announced without relying only on color or animation
@@ -342,6 +362,39 @@ refine implementation detail when they are available.
 - Remote cursors and selections remain subtle and do not cover editor content
 - Live screens contain functional labels and concise state copy only; no
   architecture, maturity, encryption, or collaboration slogans are added
+
+- Desktop workspaces offer two-column, two-row, three-column, and four-pane
+  grid presets. Dividers follow the pane boundaries and support pointer and
+  keyboard resizing. New participants follow the creator’s preset by default.
+  Creator preset changes, including returning to one editor, reach followers.
+  Selecting a personal preset leaves follow mode; Follow creator rejoins it.
+  The per-room preference survives browser reloads. Manual resizing keeps follow
+  mode enabled and never changes another participant’s sizes. Pane assignments,
+  focus, scrolling, and divider sizes remain personal. The last creator preset
+  survives the creator leaving, reconnects, and service restarts through expiry.
+- Split mode replaces the global tab strip with a compact Documents menu for
+  renaming, deleting, and keyboard-reordering shared tabs. A fixed + button in
+  the toolbar creates tabs. Each pane has compact, themed document and language
+  menus with keyboard navigation. Pane menus stay within their split boundaries;
+  all workspace dropdowns dismiss when clicking outside. Empty panes can create
+  a new tab.
+- Reset layout restores preset dimensions and shared document order locally,
+  keeping the focused document visible. Pane drags settle with spring motion;
+  dividers released within two percentage points of the preset ratio snap to it.
+  While dragging a divider, a subtle grey guide marks its preset snap position.
+  Reduced-motion preferences disable pane movement animations.
+- Dragging a pane handle onto another pane swaps their documents. Arrow keys
+  on the handle also swap panes. Choosing a document already visible elsewhere
+  swaps assignments instead of opening duplicate editor instances.
+- The focused pane determines current-tab export and outgoing presence. Remote
+  cursors appear only in their document's pane. Changing layout preserves edits,
+  undo history, selection, and scroll position.
+- Closing split mode shows the focused document in the normal tabbed editor.
+  Reopening restores the preset, assignments, and sizes, keeping the active
+  document visible. Below 800px the workspace temporarily uses the single editor.
+- Deleting a displayed tab replaces it with an undisplayed document where one
+  exists, otherwise leaving an empty pane. Deleting a tab remains a shared action;
+  changing a layout never deletes documents. The last tab cannot be deleted.
 
 ### 8.4 Accessibility
 

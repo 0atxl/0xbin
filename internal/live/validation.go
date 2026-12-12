@@ -28,6 +28,7 @@ var (
 
 var languageIDs = []string{
 	"plaintext",
+	"markdown",
 	"javascript",
 	"typescript",
 	"html",

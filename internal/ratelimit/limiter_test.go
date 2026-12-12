@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/0atxl/0xbin/internal/config"
+	"github.com/0atxl/faintly/internal/config"
 )
 
 func TestCategoriesUseIndependentBuckets(t *testing.T) {

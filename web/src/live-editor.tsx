@@ -1,4 +1,5 @@
-import { useEffect, useRef } from "react";
+import { MarkdownSpace, type MarkdownMode } from "./markdown-view";
+import { useEffect, useRef, useState } from "react";
 import {
   Compartment,
   EditorSelection,
@@ -27,35 +28,15 @@ import {
   type ViewUpdate,
 } from "@codemirror/view";
 import {
-  HighlightStyle,
   indentOnInput,
   indentUnit,
   syntaxHighlighting,
 } from "@codemirror/language";
 import { closeBrackets, closeBracketsKeymap } from "@codemirror/autocomplete";
-import { tags } from "@lezer/highlight";
+import { editorHighlightStyle } from "./highlight";
 import type { LiveRoomDocument } from "./live-api";
 import { editorHistoryExtensions } from "./editor-history";
 import { loadEditorLanguage, editorIndentColumns } from "./languages";
-
-const liveHighlightStyle = HighlightStyle.define([
-  {
-    tag: [tags.keyword, tags.definitionKeyword, tags.operatorKeyword],
-    color: "var(--syntax-keyword)",
-    fontWeight: "600",
-  },
-  {
-    tag: [tags.function(tags.variableName), tags.labelName],
-    color: "var(--syntax-function)",
-  },
-  {
-    tag: [tags.string, tags.special(tags.string)],
-    color: "var(--syntax-string)",
-  },
-  { tag: [tags.number, tags.bool, tags.null], color: "var(--syntax-number)" },
-  { tag: [tags.typeName, tags.className], color: "var(--syntax-type)" },
-  { tag: tags.comment, color: "var(--syntax-comment)", fontStyle: "italic" },
-]);
 
 export type RemoteCursor = {
   id: string;
@@ -383,7 +364,7 @@ export function makeLiveEditorState(
       closeBrackets(),
       indentOnInput(),
       editorHistoryExtensions,
-      syntaxHighlighting(liveHighlightStyle, { fallback: true }),
+      syntaxHighlighting(editorHighlightStyle, { fallback: true }),
       EditorState.tabSize.of(editorIndentColumns),
       indentUnit.of(" ".repeat(editorIndentColumns)),
       EditorView.contentAttributes.of({ "aria-label": "Live room content" }),
@@ -399,6 +380,7 @@ export function makeLiveEditorState(
 }
 
 export function LiveCollaborativeEditor({
+  mode,
   state,
   language,
   readOnly,
@@ -407,6 +389,7 @@ export function LiveCollaborativeEditor({
   onSelectionChange,
   onViewReady,
 }: {
+  mode: MarkdownMode;
   state: EditorState;
   language: string;
   readOnly: boolean;
@@ -415,6 +398,9 @@ export function LiveCollaborativeEditor({
   onSelectionChange: (state: EditorState) => void;
   onViewReady: (view: EditorView | undefined) => void;
 }) {
+  const [doc, setDoc] = useState(state.doc);
+  const previewing = useRef(false);
+  previewing.current = mode !== "source";
   const host = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | undefined>(undefined);
   const languageCompartment = useRef(new Compartment());
@@ -438,6 +424,8 @@ export function LiveCollaborativeEditor({
       parent: host.current,
       dispatchTransactions: (transactions, currentView) => {
         currentView.update(transactions);
+        if (previewing.current && transactions.some((t) => t.docChanged))
+          setDoc(currentView.state.doc);
         stateChangeRef.current(currentView.state);
         if (
           transactions.some(
@@ -490,5 +478,14 @@ export function LiveCollaborativeEditor({
     if (view) view.dispatch({ effects: setRemoteCursors.of(remoteCursors) });
   }, [remoteCursors]);
 
-  return <div className="code-editor live-code-editor" ref={host} />;
+  // Room reconnection can install a fresh snapshot without dispatching an edit.
+  useEffect(() => {
+    if (mode !== "source") setDoc(viewRef.current?.state.doc ?? state.doc);
+  }, [state.doc, mode]);
+
+  return (
+    <MarkdownSpace mode={mode} text={mode === "source" ? "" : doc.toString()}>
+      <div className="code-editor live-code-editor" ref={host} />
+    </MarkdownSpace>
+  );
 }

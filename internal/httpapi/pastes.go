@@ -13,8 +13,8 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/0atxl/0xbin/internal/paste"
-	"github.com/0atxl/0xbin/internal/ratelimit"
+	"github.com/0atxl/faintly/internal/paste"
+	"github.com/0atxl/faintly/internal/ratelimit"
 )
 
 const (

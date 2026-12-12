@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/0atxl/0xbin/internal/live"
+	"github.com/0atxl/faintly/internal/live"
 )
 
 // BenchmarkCommitLiveDocumentChange_MaxRoom records the Phase 7 persistence
@@ -154,7 +154,7 @@ func measureLivePersistenceWAL(tb testing.TB, edits int, optimized bool) livePer
 		}
 	}
 	editDuration := time.Since(started)
-	info, err := os.Stat(filepath.Join(dataDir, "0xbin.db-wal"))
+	info, err := os.Stat(filepath.Join(dataDir, "faintly.db-wal"))
 	if err != nil {
 		tb.Fatal(err)
 	}

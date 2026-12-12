@@ -1,6 +1,7 @@
 import { hostedPageFromPath, type HostedPage } from "./hosted";
 
 export type Route =
+  | { kind: "landing" }
   | { kind: "create" }
   | { kind: "paste"; slug: string }
   | { kind: "live-create" }
@@ -15,7 +16,11 @@ export function resolveRoute(
   liveEnabled = true,
 ): Route {
   const segments = pathname.split("/").filter(Boolean);
-  if (segments.length === 0) {
+  if (hosted && !segments.length) return { kind: "landing" };
+  if (
+    segments.length === 0 ||
+    (hosted && segments.length === 1 && segments[0] === "app")
+  ) {
     return { kind: "create" };
   }
   if (hosted) {

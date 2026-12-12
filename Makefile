@@ -26,4 +26,4 @@ test-e2e:
 
 build:
 	npm --prefix web run build
-	go build -o bin/0xbin ./cmd/0xbin
+	go build -o bin/faintly ./cmd/faintly

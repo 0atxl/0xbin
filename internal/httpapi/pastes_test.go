@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/0atxl/0xbin/internal/paste"
+	"github.com/0atxl/faintly/internal/paste"
 )
 
 func TestPlaintextCreateContract(t *testing.T) {

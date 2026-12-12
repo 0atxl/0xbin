@@ -1,0 +1,121 @@
+.md-reader {
+  overflow: auto;
+  min-width: 0;
+  min-height: 0;
+  font: 16px/1.7 var(--font-ui);
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+  outline-offset: -3px;
+}
+.md-reader article {
+  max-width: 78ch;
+  margin: auto;
+  padding: clamp(18px, 3vw, 44px) clamp(18px, 3vw, 40px) 100px;
+}
+.md-reader article > :first-child {
+  margin-top: 0;
+}
+.md-reader :is(h1, h2, h3, h4, h5, h6) {
+  font-weight: 640;
+  line-height: 1.25;
+  letter-spacing: -0.03em;
+  margin: 1.4em 0 0.55em;
+}
+.md-reader h1 {
+  font-size: 2em;
+}
+.md-reader h2 {
+  font-size: 1.45em;
+}
+.md-reader p {
+  margin: 0.8em 0;
+}
+.md-reader blockquote {
+  border-left: 3px solid var(--accent);
+  margin: 1em 0;
+  padding: 0 1em;
+  color: var(--text-muted);
+}
+.md-reader hr {
+  border: 0;
+  border-top: 1px solid var(--border-subtle);
+  margin: 2em 0;
+}
+.md-reader a {
+  color: var(--accent);
+  text-underline-offset: 3px;
+}
+.md-reader :is(ol, ul) {
+  padding-inline-start: 1.6em;
+}
+.md-reader li::marker {
+  color: var(--accent);
+}
+.md-task {
+  list-style: none;
+}
+.md-task input {
+  margin: 0 0.6em 0 -1.45em;
+  accent-color: var(--control-active);
+}
+.md-reader code {
+  font: 0.9em/1.6 var(--font-code);
+  background: var(--surface);
+  border-radius: 4px;
+  padding: 0.15em 0.35em;
+}
+.md-reader pre {
+  white-space: pre-wrap;
+  font: inherit;
+}
+.md-reader pre code {
+  padding: 0;
+}
+.md-fence {
+  margin: 1em 0;
+  border: 1px solid var(--border-subtle);
+  border-radius: 9px;
+  background: var(--surface);
+}
+.md-fence > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 14px;
+  border-bottom: 1px solid var(--border-subtle);
+  font: 12px var(--font-code);
+  color: var(--text-muted);
+}
+.md-fence button {
+  cursor: pointer;
+  color: var(--accent);
+  background: none;
+  border: none;
+  font: 13px var(--font-ui);
+  padding: 5px;
+  flex: none;
+}
+.md-fence pre {
+  margin: 0;
+  padding: 14px;
+}
+.md-table {
+  overflow: auto;
+  margin: 1em 0;
+}
+.md-table table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 0.94em;
+}
+.md-table th {
+  background: var(--surface);
+}
+.md-table :is(th, td) {
+  border: 1px solid var(--border-subtle);
+  padding: 0.4em 0.8em;
+}
+.md-image,
+.md-empty {
+  color: var(--text-muted);
+}

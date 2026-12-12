@@ -1,3 +1,4 @@
+import { MarkdownSpace, useMarkdownView } from "./markdown-view";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   createLiveAPI,
@@ -71,6 +72,7 @@ function LiveCreateState({
   onCreated,
 }: Extract<LiveRouteProps, { mode: "create" }>) {
   const [draft, setDraft] = useState(initialDraft);
+  const markdown = useMarkdownView(draft.document.language);
   const [usesDefaultDocumentName, setUsesDefaultDocumentName] = useState(
     initialDraft.document.name === defaultLiveDocumentName,
   );
@@ -176,7 +178,7 @@ function LiveCreateState({
       }}
     >
       <h1 className="sr-only" id="live-create-heading">
-        Create LiveBin room
+        Create Faintly Live room
       </h1>
       <div className="metadata-bar live-metadata-bar">
         <label className="title-field live-tab-name-field">
@@ -191,19 +193,22 @@ function LiveCreateState({
             }}
           />
         </label>
+        {markdown.controls}
         <LanguageMenu
           value={draft.document.language}
           onChange={(language) => updateDocument({ language })}
         />
       </div>
 
-      <CodeEditor
-        value={draft.document.content}
-        language={draft.document.language}
-        ariaLabel="Live room content"
-        onChange={(content) => updateDocument({ content })}
-        onSubmit={() => void submit()}
-      />
+      <MarkdownSpace mode={markdown.mode} text={draft.document.content}>
+        <CodeEditor
+          value={draft.document.content}
+          language={draft.document.language}
+          ariaLabel="Live room content"
+          onChange={(content) => updateDocument({ content })}
+          onSubmit={() => void submit()}
+        />
+      </MarkdownSpace>
 
       <footer className="creation-toolbar live-creation-toolbar">
         <div className="toolbar-spacer" />
@@ -254,7 +259,7 @@ function LiveCreateState({
               disabled={!requirePassword}
               aria-label={showPassword ? "Hide password" : "Show password"}
               aria-pressed={showPassword}
-              title={showPassword ? "Hide password" : "Show password"}
+              data-tip={showPassword ? "Hide password" : "Show password"}
               onClick={() => setShowPassword((visible) => !visible)}
             >
               <EyeIcon revealed={showPassword} />
@@ -263,7 +268,7 @@ function LiveCreateState({
               type="button"
               disabled={!requirePassword}
               aria-label="Set password"
-              title="Set password"
+              data-tip="Set password"
               onClick={confirmPassword}
             >
               <CheckIcon />
@@ -272,7 +277,7 @@ function LiveCreateState({
         </div>
         <label
           className="encrypt-toggle live-password-toggle"
-          title="Require password"
+          data-tip="Require password"
         >
           <input
             type="checkbox"
@@ -511,7 +516,7 @@ function LiveRoomPage({
       {passwordGate}
       {state !== "password" && copyFailed && shareURL ? (
         <button className="copy-link-retry" type="button" onClick={onRetryCopy}>
-          LiveBin room created — copy link
+          Faintly Live room created — copy link
         </button>
       ) : null}
     </>
@@ -548,20 +553,20 @@ function CenteredState({
 
 function liveCreateFailureMessage(error: unknown): string {
   if (!(error instanceof LiveAPIError)) {
-    return "Could not create LiveBin room — try again";
+    return "Could not create Faintly Live room — try again";
   }
   switch (error.code) {
     case "message_too_large":
     case "room_limit_reached":
-      return "LiveBin room content is too large";
+      return "Faintly Live room content is too large";
     case "rate_limited":
       return "Too many requests — try again later";
     case "service_unavailable":
-      return "LiveBin is unavailable on this service";
+      return "Faintly Live is unavailable on this service";
     case "invalid_request":
-      return "Check the LiveBin room details and try again";
+      return "Check the Faintly Live room details and try again";
     default:
-      return "Could not create LiveBin room — try again";
+      return "Could not create Faintly Live room — try again";
   }
 }
 

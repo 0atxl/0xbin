@@ -19,7 +19,7 @@ var (
 	ErrInvalidClientID              = errors.New("invalid live client ID")
 )
 
-var participantIDDomain = []byte("0xbin/live-participant/v1\x00")
+var participantIDDomain = []byte("faintly/live-participant/v1\x00")
 
 // JoinIdentity keeps browser-participant, mounted-page connection, and
 // operation-stream identity separate.

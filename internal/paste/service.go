@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/0atxl/0xbin/internal/slug"
+	"github.com/0atxl/faintly/internal/slug"
 )
 
 // Paste is a plaintext paste returned by the domain and storage layers.
