@@ -47,17 +47,20 @@ copying its vocabulary. Review changes carefully. Tests verify 128 adjectives,
 The [Faintly CLI](https://github.com/0atxl/faintly-cli) shares text from a
 terminal. The [Faintly MCP server](https://github.com/0atxl/faintly-mcp)
 exposes the same create, get and consume operations over stdio. Both default
-to `https://0xbin.app` and support self-hosting through `OXBIN_URL`.
+to `https://faintly.cv` and support self-hosting through `FAINTLY_URL`.
 See the client repositories for installation instructions and published versions.
 
 ## Self-hosting
 
 Faintly runs as one container and stores its SQLite database in `/data`. Set the
-public URL before starting so copied links use the correct host.
+public URL before starting so copied links use the correct host. Leave
+`FAINTLY_HOSTED=false` for self-hosting. The official deployment enables that
+flag for its introduction and operator policies. The browser calls its own
+origin, and hostname changes never switch modes.
 
 ```text
 cp .env.example .env
-# Edit OXBIN_BASE_URL in .env for your public HTTPS URL.
+# Edit FAINTLY_BASE_URL in .env for your public HTTPS URL.
 docker compose up --build -d
 ```
 
@@ -68,7 +71,7 @@ curl --fail http://127.0.0.1:8080/health/live
 curl --fail http://127.0.0.1:8080/health/ready
 ```
 
-The named `0xbin-data` volume persists pastes and durable live-room state
+The named `faintly-data` volume persists pastes and durable live-room state
 through container recreation. Durable live state includes room documents,
 expiry, lock state, and the hash of the creator capability. Active
 participants, cursors, reconnect timers, and ordinary password-access sessions
@@ -77,19 +80,19 @@ instead, replace the Compose volume with a host directory that is writable by
 the container's non-root user. Run only one Faintly container per SQLite data
 directory; live rooms do not support multi-instance coordination.
 
-Set `OXBIN_LIVE_ENABLED=false` before startup when the installation should
+Set `FAINTLY_LIVE_ENABLED=false` before startup when the installation should
 serve only ordinary pastes. This omits the live routes, hub, and frontend entry
 point rather than running an unused collaboration service.
 
-Set `OXBIN_CREATION_ENABLED=false` and recreate the container to stop new paste
+Set `FAINTLY_CREATION_ENABLED=false` and recreate the container to stop new paste
 and live-room creation during an incident. Existing paste reads, burn consumes,
 and live sessions remain available. Configuration changes in `.env` take effect
 after `docker compose up -d` recreates the container.
 
 Compose publishes port 8080 on host loopback by default. Set
-`OXBIN_HOST_BIND=0.0.0.0` only when the container should accept direct LAN or
+`FAINTLY_HOST_BIND=0.0.0.0` only when the container should accept direct LAN or
 public-host connections. When a reverse proxy connects through Docker, set
-`OXBIN_TRUSTED_PROXIES` to that exact bridge gateway CIDR so rate limits use the
+`FAINTLY_TRUSTED_PROXIES` to that exact bridge gateway CIDR so rate limits use the
 forwarded client address. Leave it empty for direct access.
 
 ### Reverse proxying live rooms
@@ -110,6 +113,22 @@ content-hashed JavaScript and CSS assets that may safely use a long immutable
 cache lifetime. Deploy the binary and its embedded frontend together so a
 reload cannot combine a new shell with an old, incompatible bundle.
 
+### Moving an earlier installation to Faintly
+
+1. Recreate your configuration from `.env.example` using the `FAINTLY_` prefix.
+   Transfer all limits, proxy settings and switches. Update CLI scripts and MCP
+   clients to set `FAINTLY_URL` before uploading to a private server.
+2. Stop new creation and let Live rooms expire. Browser identities, cookies
+   and creator capabilities change with this release. Back up the old volume
+   and stop the old service before taking a final SQLite backup.
+3. Use SQLite's `.backup` on the previous database to create `faintly.db` in
+   a fresh data directory. Verify `PRAGMA integrity_check` returns `ok` and
+   mount that directory at `/data` with write access for the container user.
+   A new Compose project creates a new volume by default. Check the mount
+   before startup to avoid accidentally serving an empty database.
+4. Verify an existing paste and a new link before accepting traffic. Retain
+   the old deployment and backup until verification is complete.
+
 ### Upgrade and restart
 
 ```text
@@ -120,12 +139,6 @@ docker compose up --build -d
 Database migrations run automatically at startup. Keep the volume mounted;
 without it, all pastes and durable live-room state disappear when the container
 is removed.
-
-The current live identity/authority schema was revised in place before its
-first public release. A database created by an earlier development build of
-LiveBin is not an upgrade source: stop the service and create a fresh local
-database instead. This exception applies only to the unreleased development
-baseline; published migrations must never be rewritten.
 
 On an ordinary restart, live documents, expiry, creator authority, and room
 lock state survive. Presence and cursors disappear until browsers reconnect.

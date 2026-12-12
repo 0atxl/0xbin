@@ -35,22 +35,23 @@ jobs:
       name: Deploy production
       needs: verify
       if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-      runs-on: [self-hosted, linux, x64, 0xbin-prod]
+      runs-on: [self-hosted, linux, x64, faintly-prod]
       environment:
         name: prod
       concurrency:
-        group: 0xbin-production
+        group: faintly-production
         cancel-in-progress: false
       timeout-minutes: 20
 
       steps:
         - name: Deploy verified commit
           env:
+            DEPLOY_DIR: ${{ vars.FAINTLY_DEPLOY_DIR }}
             DEPLOY_SHA: ${{ github.sha }}
           run: |
             set -euo pipefail
 
-            cd /home/mineazure/0xbin
+            cd "${DEPLOY_DIR:?Set FAINTLY_DEPLOY_DIR to the production checkout}"
 
             git diff --quiet
             git diff --cached --quiet
@@ -60,7 +61,15 @@ jobs:
             git checkout --detach "$DEPLOY_SHA"
 
             docker compose config --quiet
-            docker compose up --build -d --remove-orphans
+            docker compose build faintly
+            # The initial production cutover requires a restored SQLite volume.
+            docker compose run --rm --no-deps --entrypoint /bin/sh faintly -ec '
+              test "$FAINTLY_HOSTED" = true
+              test "$FAINTLY_BASE_URL" = https://faintly.cv
+              test -s /data/faintly.db
+              test -w /data/faintly.db
+            '
+            docker compose up --no-build -d --remove-orphans
 
             for attempt in $(seq 1 30); do
               if curl --fail --silent http://127.0.0.1:8080/health/live \
