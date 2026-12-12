@@ -1,9 +1,11 @@
+import { flushSync } from "react-dom";
 import { MarkdownSpace, useMarkdownView } from "./markdown-view";
 import { Tooltip } from "./tooltip";
 import {
   lazy,
   Suspense,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -62,7 +64,6 @@ const Landing = lazy(() => import("./landing"));
 const LiveRoute = lazy(() => import("./live-page"));
 
 const toastDurationMs = 6000;
-const themeTransitionMs = 450;
 
 type Toast = {
   id: number;
@@ -109,7 +110,6 @@ export function App() {
   const [keyGateOpen, setKeyGateOpen] = useState(false);
   const [notificationsPaused, setNotificationsPaused] = useState(false);
   const nextStatusID = useRef(0);
-  const themeTransitionTimeout = useRef<number | undefined>(undefined);
   const [shareURL, setShareURL] = useState<string>();
   const [copyFailed, setCopyFailed] = useState(false);
   const [liveDraft, setLiveDraft] = useState<LiveDraft>(() => blankLiveDraft());
@@ -125,7 +125,7 @@ export function App() {
     return () => window.removeEventListener("popstate", onPopState);
   }, [hostedService, liveEnabled]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     document.documentElement.dataset.theme = theme;
     try {
       saveTheme(localStorage, theme);
@@ -137,16 +137,6 @@ export function App() {
   useEffect(() => {
     if (statuses.length === 0) setNotificationsPaused(false);
   }, [statuses.length]);
-
-  useEffect(
-    () => () => {
-      if (themeTransitionTimeout.current !== undefined) {
-        window.clearTimeout(themeTransitionTimeout.current);
-      }
-      document.documentElement.classList.remove("theme-transition");
-    },
-    [],
-  );
 
   function navigate(path: string) {
     setKeyGateOpen(false);
@@ -189,15 +179,17 @@ export function App() {
   }
 
   function toggleTheme() {
-    document.documentElement.classList.add("theme-transition");
-    if (themeTransitionTimeout.current !== undefined) {
-      window.clearTimeout(themeTransitionTimeout.current);
+    const change = () =>
+      setTheme((current) => (current === "dark" ? "light" : "dark"));
+    if (
+      !document.startViewTransition ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      change();
+      return;
     }
-    setTheme((current) => (current === "dark" ? "light" : "dark"));
-    themeTransitionTimeout.current = window.setTimeout(() => {
-      document.documentElement.classList.remove("theme-transition");
-      themeTransitionTimeout.current = undefined;
-    }, themeTransitionMs);
+    // Snapshot the CSS palette and the redrawn landscape as a single frame.
+    document.startViewTransition(() => flushSync(change));
   }
 
   async function handleCreated(created: CreatedPaste) {
@@ -288,16 +280,21 @@ export function App() {
           </button>
           <div className="header-actions">
             {route.kind === "landing" && (
-              <button
-                className="quick-tour"
-                type="button"
-                onClick={() => {
-                  moveGuide(1);
-                  navigateToNewPaste();
-                }}
-              >
-                Quick tour
-              </button>
+              <>
+                <a className="quick-tour" href="#features">
+                  Features
+                </a>
+                <button
+                  className="quick-tour"
+                  type="button"
+                  onClick={() => {
+                    moveGuide(1);
+                    navigateToNewPaste();
+                  }}
+                >
+                  Quick tour
+                </button>
+              </>
             )}
             {route.kind === "create" && (
               <button

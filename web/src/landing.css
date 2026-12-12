@@ -26,6 +26,7 @@
   cursor: pointer;
   color: var(--text-primary);
   text-decoration: none;
+  padding: 0;
   font-size: 14px;
 }
 .home-shell .header-actions .quick-tour:hover,
@@ -193,6 +194,12 @@
   }
 }
 @media (max-width: 680px) {
+  .home-shell .header-actions {
+    gap: clamp(8px, 3vw, 16px);
+  }
+  .home-shell .header-actions .quick-tour {
+    font-size: 13px;
+  }
   .home-shell .brand-icon {
     font-size: 29px;
   }
@@ -262,6 +269,9 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .landing {
+    scroll-behavior: smooth;
+  }
   @keyframes landing-rise {
     from {
       opacity: 0;

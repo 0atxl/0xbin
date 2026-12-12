@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { terrain } from "./landscape";
 import type { Theme } from "./theme";
 import "./landing.css";
@@ -15,12 +15,12 @@ function Landscape({ day }: { day: boolean }) {
     motion.addEventListener("change", change);
     return () => motion.removeEventListener("change", change);
   }, []);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const node = canvas.current!;
     let paint: ReturnType<typeof terrain>;
     let frame = 0,
       previous = 0,
-      visible = false;
+      visible = true;
     function tick(now: number) {
       if (!paint || !visible || paused) return;
       if (now - previous >= 80) {
@@ -38,10 +38,12 @@ function Landscape({ day }: { day: boolean }) {
       if (!paused) frame = requestAnimationFrame(tick);
     }
     const watch = new IntersectionObserver(([entry]) => {
+      if (visible === entry.isIntersecting) return;
       visible = entry.isIntersecting;
       refresh();
     });
     const resize = new ResizeObserver(refresh);
+    refresh();
     watch.observe(node);
     resize.observe(node);
     return () => {
@@ -132,7 +134,13 @@ export default function Landing({
           </div>
         </div>
       </div>
-      <div className="landing-details" ref={details}>
+      <div
+        id="features"
+        role="region"
+        aria-label="Features"
+        className="landing-details"
+        ref={details}
+      >
         <section>
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M5 3h14M5 21h14M7 3v4l5 5-5 5v4M17 3v4l-5 5 5 5v4" />

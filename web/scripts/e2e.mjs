@@ -276,7 +276,26 @@ try {
     "reduced motion should skip all landing reveals",
   );
   await assertNoSeriousAccessibilityIssues(hostedPage, "hosted landing page");
+  await hostedPage.getByRole("link", { name: "Features" }).click();
+  await hostedPage.waitForURL(hostedWebOrigin + "/#features");
+  assert.ok(
+    await hostedPage.locator(".landing").evaluate((el) => el.scrollTop > 0),
+  );
+  const toggle = hostedPage.locator(".theme-toggle");
+  const initialTheme = await hostedPage
+    .locator("html")
+    .getAttribute("data-theme");
+  await toggle.click();
+  assert.notEqual(
+    await hostedPage.locator("html").getAttribute("data-theme"),
+    initialTheme,
+  );
   await hostedPage.emulateMedia({ reducedMotion: "no-preference" });
+  await toggle.click();
+  await hostedPage.waitForFunction(
+    (expected) => document.documentElement.dataset.theme === expected,
+    initialTheme,
+  );
   await hostedPage.getByRole("link", { name: "New paste" }).click();
   await hostedPage.waitForURL(hostedWebOrigin + "/app");
   await hostedPage.getByRole("button", { name: "Try sample" }).click();

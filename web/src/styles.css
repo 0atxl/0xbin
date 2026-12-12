@@ -25,7 +25,6 @@
     "JetBrains Mono", "Cascadia Code", "SFMono-Regular", Menlo, Consolas,
     "Liberation Mono", ui-monospace, monospace;
   --motion-fast: 150ms;
-  --motion-theme: 450ms;
 }
 
 :root[data-theme="dark"] {
@@ -72,14 +71,10 @@ body {
   font-size: 14px;
 }
 
-html.theme-transition body,
-html.theme-transition .app-shell,
-html.theme-transition .app-shell *,
-html.theme-transition .app-shell *::before,
-html.theme-transition .app-shell *::after {
-  transition-property: background-color, border-color, color, fill, stroke;
-  transition-duration: var(--motion-theme);
-  transition-timing-function: ease-in-out;
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 360ms;
+  animation-timing-function: ease-in-out;
 }
 
 button,
