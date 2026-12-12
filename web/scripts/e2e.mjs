@@ -147,17 +147,17 @@ async function installLiveSocketControl(page) {
 const dataDir = await mkdtemp(join(tmpdir(), "faintly-e2e-"));
 const binaryPath = join(dataDir, "faintly");
 const backendEnvironment = {
-  OXBIN_LISTEN_ADDR: `127.0.0.1:${apiPort}`,
-  OXBIN_BASE_URL: webOrigin,
-  OXBIN_DATA_DIR: dataDir,
-  OXBIN_LIVE_MAX_WRITERS: "2",
-  OXBIN_LIVE_MAX_VIEWERS: "1",
-  OXBIN_LIVE_MAX_PARTICIPANTS: "3",
-  OXBIN_LIVE_CREATE_RATE: "100/1h",
-  OXBIN_LIVE_CONNECTION_RATE: "600/1m",
-  OXBIN_LIVE_HEARTBEAT_INTERVAL: "5s",
-  OXBIN_LIVE_RECONNECT_GRACE: "5s",
-  OXBIN_LIVE_PARTICIPANT_TIMEOUT: "10s",
+  FAINTLY_LISTEN_ADDR: `127.0.0.1:${apiPort}`,
+  FAINTLY_BASE_URL: webOrigin,
+  FAINTLY_DATA_DIR: dataDir,
+  FAINTLY_LIVE_MAX_WRITERS: "2",
+  FAINTLY_LIVE_MAX_VIEWERS: "1",
+  FAINTLY_LIVE_MAX_PARTICIPANTS: "3",
+  FAINTLY_LIVE_CREATE_RATE: "100/1h",
+  FAINTLY_LIVE_CONNECTION_RATE: "600/1m",
+  FAINTLY_LIVE_HEARTBEAT_INTERVAL: "5s",
+  FAINTLY_LIVE_RECONNECT_GRACE: "5s",
+  FAINTLY_LIVE_PARTICIPANT_TIMEOUT: "10s",
 };
 let backendProcess;
 let browser;
@@ -185,7 +185,7 @@ try {
     [viteEntryPoint, "--host", "127.0.0.1", "--port", `${webPort}`],
     {
       cwd: webDirectory,
-      env: { OXBIN_API_PROXY_TARGET: apiOrigin },
+      env: { FAINTLY_API_PROXY_TARGET: apiOrigin },
     },
   );
   await waitFor(webOrigin);
@@ -196,8 +196,8 @@ try {
     {
       cwd: webDirectory,
       env: {
-        OXBIN_API_PROXY_TARGET: apiOrigin,
-        OXBIN_HOSTED_PREVIEW: "true",
+        FAINTLY_API_PROXY_TARGET: apiOrigin,
+        FAINTLY_HOSTED_PREVIEW: "true",
       },
     },
   );
@@ -808,13 +808,13 @@ try {
   const simultaneousCredentials = await Promise.all([
     collaborator.evaluate(() => {
       const key = Object.keys(localStorage).find((candidate) =>
-        candidate.startsWith("0xbin.live.identity.v1:"),
+        candidate.startsWith("faintly.live.identity.v1:"),
       );
       return key ? JSON.parse(localStorage.getItem(key)).credential : undefined;
     }),
     simultaneousCollaboratorTab.evaluate(() => {
       const key = Object.keys(localStorage).find((candidate) =>
-        candidate.startsWith("0xbin.live.identity.v1:"),
+        candidate.startsWith("faintly.live.identity.v1:"),
       );
       return key ? JSON.parse(localStorage.getItem(key)).credential : undefined;
     }),
@@ -1534,7 +1534,7 @@ try {
       request.method() === "GET" &&
       new URL(response.url()).pathname ===
         `/api/v1/live/${new URL(acknowledgementRoomURL).pathname.split("/").pop()}` &&
-      request.headers()["x-0xbin-live-client-id"] !== undefined
+      request.headers()["x-faintly-live-client-id"] !== undefined
     );
   });
   const acknowledgementEditor = acknowledgementPage.locator(
@@ -1839,7 +1839,7 @@ try {
   await stalePage.route(
     new RegExp(`/api/v1/live/${staleSlug}$`),
     async (route) => {
-      if (!route.request().headers()["x-0xbin-live-client-id"]) {
+      if (!route.request().headers()["x-faintly-live-client-id"]) {
         await route.continue();
         return;
       }
@@ -1979,7 +1979,7 @@ try {
   await failedPage.route(
     new RegExp(`/api/v1/live/${failedSlug}$`),
     async (route) => {
-      if (!route.request().headers()["x-0xbin-live-client-id"]) {
+      if (!route.request().headers()["x-faintly-live-client-id"]) {
         await route.continue();
         return;
       }
@@ -2074,7 +2074,7 @@ try {
     .context()
     .cookies(`${apiOrigin}/api/v1/live/${protectedSlug}`);
   const protectedCreatorToken = protectedCreatorCookies.find(
-    (cookie) => cookie.name === "oxbin_live_creator",
+    (cookie) => cookie.name === "faintly_live_creator",
   );
   assert.ok(
     protectedCreatorToken?.httpOnly,
@@ -2093,7 +2093,7 @@ try {
     protectedPendingText,
     "the pending renewal edit must exist before authentication begins",
   );
-  await page.context().clearCookies({ name: "oxbin_live_session" });
+  await page.context().clearCookies({ name: "faintly_live_session" });
   await page.context().setOffline(false);
   await expectVisible(page, "Room password");
   await assert.equal(
@@ -2140,7 +2140,7 @@ try {
   assert.equal(
     renewedCreatorCookies.some(
       (cookie) =>
-        cookie.name === "oxbin_live_creator" &&
+        cookie.name === "faintly_live_creator" &&
         cookie.value === protectedCreatorToken.value,
     ),
     true,
@@ -2196,7 +2196,7 @@ try {
   progress(
     "checking protected participant reauthentication after access expiry",
   );
-  await protectedContext.clearCookies({ name: "oxbin_live_session" });
+  await protectedContext.clearCookies({ name: "faintly_live_session" });
   await protectedVisitorSocket.disconnect();
   await expectVisible(protectedVisitor, "Room password");
   await protectedVisitor.getByLabel("Room password").fill("correct horse");
@@ -2221,7 +2221,7 @@ try {
   await reconnectCreator.locator(".live-connection-status").click();
   await expectCreatorLockControl(reconnectCreator);
   await reconnectCreator.locator(".live-connection-status").click();
-  await reconnectContext.clearCookies({ name: "oxbin_live_session" });
+  await reconnectContext.clearCookies({ name: "faintly_live_session" });
   await reconnectCreatorSocket.disconnect();
   await expectLiveConnected(reconnectCreator);
   await assert.equal(
@@ -2274,14 +2274,14 @@ try {
   );
   assert.equal(
     ownerCookies.some(
-      (cookie) => cookie.name === "oxbin_live_session" && cookie.httpOnly,
+      (cookie) => cookie.name === "faintly_live_session" && cookie.httpOnly,
     ),
     true,
     "creator authority should remain in an HttpOnly session cookie",
   );
   assert.equal(
     ownerCookies.some(
-      (cookie) => cookie.name === "oxbin_live_creator" && cookie.httpOnly,
+      (cookie) => cookie.name === "faintly_live_creator" && cookie.httpOnly,
     ),
     true,
     "creator capability should remain in a room-scoped HttpOnly cookie",
@@ -2298,16 +2298,16 @@ try {
           )
           .join("\n");
         return (
-          !storage.includes("oxbin_live_session") &&
-          !storage.includes("oxbin_live_creator") &&
+          !storage.includes("faintly_live_session") &&
+          !storage.includes("faintly_live_creator") &&
           tokens.every((token) => !storage.includes(token))
         );
       },
       ownerCookies
         .filter(
           (cookie) =>
-            cookie.name === "oxbin_live_session" ||
-            cookie.name === "oxbin_live_creator",
+            cookie.name === "faintly_live_session" ||
+            cookie.name === "faintly_live_creator",
         )
         .map((cookie) => cookie.value),
     ),

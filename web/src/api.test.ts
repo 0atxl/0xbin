@@ -11,8 +11,8 @@ import {
 
 describe("paste API client", () => {
   it("constructs API URLs without a sharing fragment", () => {
-    expect(apiURL("https://0xbin.app/#secret", "/api/v1/pastes")).toBe(
-      "https://0xbin.app/api/v1/pastes",
+    expect(apiURL("https://faintly.cv/#secret", "/api/v1/pastes")).toBe(
+      "https://faintly.cv/api/v1/pastes",
     );
   });
 
@@ -43,7 +43,7 @@ describe("paste API client", () => {
         { status: 429, headers: { "Content-Type": "application/json" } },
       ),
     );
-    const api = createPasteAPI(fetcher, "https://0xbin.app");
+    const api = createPasteAPI(fetcher, "https://faintly.cv");
 
     await expect(api.request("/api/v1/pastes")).rejects.toMatchObject({
       name: PasteAPIError.name,
@@ -56,7 +56,7 @@ describe("paste API client", () => {
   it("serializes a plaintext create request with server-controlled expiry", async () => {
     const request = vi.fn().mockResolvedValue({
       slug: "quietbrightotter",
-      url: "https://0xbin.app/quietbrightotter",
+      url: "https://faintly.cv/quietbrightotter",
       expires_at: "2026-07-22T12:00:00Z",
     });
     await expect(
@@ -72,7 +72,7 @@ describe("paste API client", () => {
       ),
     ).resolves.toEqual({
       slug: "quietbrightotter",
-      url: "https://0xbin.app/quietbrightotter",
+      url: "https://faintly.cv/quietbrightotter",
       expiresAt: "2026-07-22T12:00:00Z",
     });
     expect(request).toHaveBeenCalledWith(
@@ -84,7 +84,7 @@ describe("paste API client", () => {
   it("serializes an encrypted envelope without a key", async () => {
     const request = vi.fn().mockResolvedValue({
       slug: "quietbrightotter",
-      url: "https://0xbin.app/quietbrightotter",
+      url: "https://faintly.cv/quietbrightotter",
       expires_at: "2026-07-22T12:00:00Z",
     });
     await createEncryptedPaste(

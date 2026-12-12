@@ -268,7 +268,7 @@ func TestLiveBootstrapReturnsAcceptedOperationsForHTTPReconciliation(t *testing.
 	}
 
 	request := httptest.NewRequest(http.MethodGet, "/api/v1/live/calmbrightotter", nil)
-	request.Header.Set("X-0xbin-Live-Client-ID", "reconcile-client")
+	request.Header.Set("X-Faintly-Live-Client-ID", "reconcile-client")
 	response := httptest.NewRecorder()
 	handler.ServeHTTP(response, request)
 	if response.Code != http.StatusOK {

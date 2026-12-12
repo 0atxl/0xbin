@@ -1,6 +1,6 @@
 export type Theme = "light" | "dark";
 
-export const themeStorageKey = "0xbin-theme";
+export const themeStorageKey = "faintly-theme";
 
 export type ThemeStorage = Pick<Storage, "getItem" | "setItem">;
 

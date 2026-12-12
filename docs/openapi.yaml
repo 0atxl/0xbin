@@ -109,7 +109,7 @@ paths:
       description: Returns the server-authoritative snapshot. Expired and missing rooms share the public 404 response. Protected rooms require the room-access cookie.
       parameters:
         - $ref: '#/components/parameters/Slug'
-        - name: X-0xbin-Live-Client-ID
+        - name: X-Faintly-Live-Client-ID
           in: header
           required: false
           description: Stable live client ID. When supplied during resynchronization, the response identifies this client's recently accepted operations.
@@ -331,7 +331,7 @@ components:
           items: { $ref: '#/components/schemas/LiveParticipant' }
         accepted_operation_ids:
           type: array
-          description: Recently accepted operation IDs for the client named by X-0xbin-Live-Client-ID. Used to acknowledge committed work during HTTP resynchronization.
+          description: Recently accepted operation IDs for the client named by X-Faintly-Live-Client-ID. Used to acknowledge committed work during HTTP resynchronization.
           maxItems: 64
           items: { type: string, minLength: 1, maxLength: 128 }
       example:

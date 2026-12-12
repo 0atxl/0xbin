@@ -20,8 +20,8 @@ RUN addgroup -S faintly && adduser -S -G faintly -h /nonexistent faintly \
     && mkdir /data && chown faintly:faintly /data
 COPY --from=server-build /out/faintly /usr/local/bin/faintly
 USER faintly
-ENV OXBIN_LISTEN_ADDR=0.0.0.0:8080 \
-    OXBIN_DATA_DIR=/data
+ENV FAINTLY_LISTEN_ADDR=0.0.0.0:8080 \
+    FAINTLY_DATA_DIR=/data
 VOLUME ["/data"]
 EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \

@@ -31,7 +31,7 @@ func Open(ctx context.Context, dataDir string) (*Store, error) {
 	if err := os.MkdirAll(dataDir, 0o750); err != nil {
 		return nil, fmt.Errorf("create data directory: %w", err)
 	}
-	db, err := sql.Open("sqlite", filepath.Join(dataDir, "0xbin.db"))
+	db, err := sql.Open("sqlite", filepath.Join(dataDir, "faintly.db"))
 	if err != nil {
 		return nil, fmt.Errorf("open database: %w", err)
 	}

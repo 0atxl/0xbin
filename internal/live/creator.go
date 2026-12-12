@@ -13,7 +13,7 @@ const (
 	CreatorHashBytes  = sha256.Size
 )
 
-var creatorHashDomain = []byte("0xbin/live-creator/v1\x00")
+var creatorHashDomain = []byte("faintly/live-creator/v1\x00")
 
 // CreatorCapability is the raw room-creator credential. The server sends its
 // encoded value only in an HttpOnly cookie and persists only HashForRoom.

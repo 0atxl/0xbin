@@ -194,14 +194,14 @@ function TermsPage() {
     <>
       <PageHeader
         title="Terms & conditions"
-        summary="The terms, acceptable-use rules, and security guidance for the hosted service at 0xbin.app."
+        summary="The terms, acceptable-use rules, and security guidance for the hosted service at faintly.cv."
         dated
       />
       <section>
         <h2>Using the service</h2>
         <p>
-          By using 0xbin.app, you agree to these terms and acceptable-use rules.
-          If you do not agree, do not use the hosted service. You are
+          By using faintly.cv, you agree to these terms and acceptable-use
+          rules. If you do not agree, do not use the hosted service. You are
           responsible for the content you submit and must have the right to
           share it.
         </p>
@@ -322,13 +322,13 @@ function PrivacyPage() {
     <>
       <PageHeader
         title="Privacy & reports"
-        summary="How the hosted service at 0xbin.app handles information and reports of misuse."
+        summary="How the hosted service at faintly.cv handles information and reports of misuse."
         dated
       />
       <section>
         <h2>Scope</h2>
         <p>
-          This policy applies to the public service at 0xbin.app. Independent
+          This policy applies to the public service at faintly.cv. Independent
           self-hosted installations are operated by their respective owners and
           have their own data practices.
         </p>

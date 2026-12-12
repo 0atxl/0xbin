@@ -34,6 +34,7 @@ type LiveSnapshotLimits struct {
 // Config is the validated runtime configuration for one Faintly instance.
 type Config struct {
 	BaseURL                *url.URL
+	Hosted                 bool
 	ListenAddr             string
 	DataDir                string
 	MaxPasteBytes          int64
@@ -70,7 +71,7 @@ type Config struct {
 	LiveSnapshotLimits     LiveSnapshotLimits
 }
 
-// Load creates a Config from OXBIN_* environment variables.
+// Load creates a Config from FAINTLY_* environment variables.
 func Load(lookup LookupEnv) (Config, error) {
 	get := func(key, fallback string) string {
 		if value, ok := lookup(key); ok {
@@ -79,81 +80,85 @@ func Load(lookup LookupEnv) (Config, error) {
 		return fallback
 	}
 
-	baseURL, err := parseBaseURL(get("OXBIN_BASE_URL", "http://localhost:8080"))
+	baseURL, err := parseBaseURL(get("FAINTLY_BASE_URL", "http://localhost:8080"))
 	if err != nil {
 		return Config{}, err
 	}
-	listenAddr, err := parseListenAddr(get("OXBIN_LISTEN_ADDR", "127.0.0.1:8080"))
+	hosted, err := strconv.ParseBool(get("FAINTLY_HOSTED", "false"))
+	if err != nil {
+		return Config{}, fmt.Errorf("FAINTLY_HOSTED must be true or false: %w", err)
+	}
+	listenAddr, err := parseListenAddr(get("FAINTLY_LISTEN_ADDR", "127.0.0.1:8080"))
 	if err != nil {
 		return Config{}, err
 	}
-	dataDir, err := parseDataDir(get("OXBIN_DATA_DIR", "./data"))
+	dataDir, err := parseDataDir(get("FAINTLY_DATA_DIR", "./data"))
 	if err != nil {
 		return Config{}, err
 	}
-	maxPasteBytes, err := parseMaxPasteBytes(get("OXBIN_MAX_PASTE_BYTES", strconv.Itoa(maxPasteBytes)))
+	maxPasteBytes, err := parseMaxPasteBytes(get("FAINTLY_MAX_PASTE_BYTES", strconv.Itoa(maxPasteBytes)))
 	if err != nil {
 		return Config{}, err
 	}
-	allowedExpiries, err := parseExpiries(get("OXBIN_ALLOWED_EXPIRIES", "1h,24h,72h"))
+	allowedExpiries, err := parseExpiries(get("FAINTLY_ALLOWED_EXPIRIES", "1h,24h,72h"))
 	if err != nil {
 		return Config{}, err
 	}
-	defaultExpiry, err := parseExpiry(get("OXBIN_DEFAULT_EXPIRY", "24h"))
+	defaultExpiry, err := parseExpiry(get("FAINTLY_DEFAULT_EXPIRY", "24h"))
 	if err != nil {
-		return Config{}, fmt.Errorf("OXBIN_DEFAULT_EXPIRY: %w", err)
+		return Config{}, fmt.Errorf("FAINTLY_DEFAULT_EXPIRY: %w", err)
 	}
 	if !containsDuration(allowedExpiries, defaultExpiry) {
-		return Config{}, fmt.Errorf("OXBIN_DEFAULT_EXPIRY must be listed in OXBIN_ALLOWED_EXPIRIES")
+		return Config{}, fmt.Errorf("FAINTLY_DEFAULT_EXPIRY must be listed in FAINTLY_ALLOWED_EXPIRIES")
 	}
-	createRate, err := parseRate("OXBIN_CREATE_RATE", get("OXBIN_CREATE_RATE", "15/1h"))
+	createRate, err := parseRate("FAINTLY_CREATE_RATE", get("FAINTLY_CREATE_RATE", "15/1h"))
 	if err != nil {
 		return Config{}, err
 	}
-	readRate, err := parseRate("OXBIN_READ_RATE", get("OXBIN_READ_RATE", "120/1h"))
+	readRate, err := parseRate("FAINTLY_READ_RATE", get("FAINTLY_READ_RATE", "120/1h"))
 	if err != nil {
 		return Config{}, err
 	}
-	missRate, err := parseRate("OXBIN_MISS_RATE", get("OXBIN_MISS_RATE", "30/1h"))
+	missRate, err := parseRate("FAINTLY_MISS_RATE", get("FAINTLY_MISS_RATE", "30/1h"))
 	if err != nil {
 		return Config{}, err
 	}
-	consumeRate, err := parseRate("OXBIN_CONSUME_RATE", get("OXBIN_CONSUME_RATE", "30/1h"))
+	consumeRate, err := parseRate("FAINTLY_CONSUME_RATE", get("FAINTLY_CONSUME_RATE", "30/1h"))
 	if err != nil {
 		return Config{}, err
 	}
-	trustedProxies, err := parseTrustedProxies(get("OXBIN_TRUSTED_PROXIES", ""))
+	trustedProxies, err := parseTrustedProxies(get("FAINTLY_TRUSTED_PROXIES", ""))
 	if err != nil {
 		return Config{}, err
 	}
-	creationEnabled, err := strconv.ParseBool(get("OXBIN_CREATION_ENABLED", "true"))
+	creationEnabled, err := strconv.ParseBool(get("FAINTLY_CREATION_ENABLED", "true"))
 	if err != nil {
-		return Config{}, fmt.Errorf("OXBIN_CREATION_ENABLED must be true or false: %w", err)
+		return Config{}, fmt.Errorf("FAINTLY_CREATION_ENABLED must be true or false: %w", err)
 	}
 
-	readHeaderTimeout, err := parsePositiveDuration("OXBIN_READ_HEADER_TIMEOUT", get("OXBIN_READ_HEADER_TIMEOUT", "5s"))
+	readHeaderTimeout, err := parsePositiveDuration("FAINTLY_READ_HEADER_TIMEOUT", get("FAINTLY_READ_HEADER_TIMEOUT", "5s"))
 	if err != nil {
 		return Config{}, err
 	}
-	readTimeout, err := parsePositiveDuration("OXBIN_READ_TIMEOUT", get("OXBIN_READ_TIMEOUT", "15s"))
+	readTimeout, err := parsePositiveDuration("FAINTLY_READ_TIMEOUT", get("FAINTLY_READ_TIMEOUT", "15s"))
 	if err != nil {
 		return Config{}, err
 	}
-	writeTimeout, err := parsePositiveDuration("OXBIN_WRITE_TIMEOUT", get("OXBIN_WRITE_TIMEOUT", "30s"))
+	writeTimeout, err := parsePositiveDuration("FAINTLY_WRITE_TIMEOUT", get("FAINTLY_WRITE_TIMEOUT", "30s"))
 	if err != nil {
 		return Config{}, err
 	}
-	idleTimeout, err := parsePositiveDuration("OXBIN_IDLE_TIMEOUT", get("OXBIN_IDLE_TIMEOUT", "60s"))
+	idleTimeout, err := parsePositiveDuration("FAINTLY_IDLE_TIMEOUT", get("FAINTLY_IDLE_TIMEOUT", "60s"))
 	if err != nil {
 		return Config{}, err
 	}
-	shutdownTimeout, err := parsePositiveDuration("OXBIN_SHUTDOWN_TIMEOUT", get("OXBIN_SHUTDOWN_TIMEOUT", "10s"))
+	shutdownTimeout, err := parsePositiveDuration("FAINTLY_SHUTDOWN_TIMEOUT", get("FAINTLY_SHUTDOWN_TIMEOUT", "10s"))
 	if err != nil {
 		return Config{}, err
 	}
-	liveEnabled, err := strconv.ParseBool(get("OXBIN_LIVE_ENABLED", "true"))
+	liveEnabled, err := strconv.ParseBool(get("FAINTLY_LIVE_ENABLED", "true"))
 	if err != nil {
-		return Config{}, fmt.Errorf("OXBIN_LIVE_ENABLED must be true or false: %w", err)
+		return Config{}, fmt.Errorf("FAINTLY_LIVE_ENABLED must be true or false: %w", err)
 	}
 	var live liveConfig
 	if liveEnabled {
@@ -165,12 +170,13 @@ func Load(lookup LookupEnv) (Config, error) {
 
 	return Config{
 		BaseURL:                baseURL,
+		Hosted:                 hosted,
 		ListenAddr:             listenAddr,
 		DataDir:                dataDir,
 		MaxPasteBytes:          maxPasteBytes,
 		DefaultExpiry:          defaultExpiry,
 		AllowedExpiries:        allowedExpiries,
-		AllowedExpiryIDs:       expiryIDs(get("OXBIN_ALLOWED_EXPIRIES", "1h,24h,72h")),
+		AllowedExpiryIDs:       expiryIDs(get("FAINTLY_ALLOWED_EXPIRIES", "1h,24h,72h")),
 		CreateRate:             createRate,
 		ReadRate:               readRate,
 		MissRate:               missRate,
@@ -214,10 +220,10 @@ func expiryIDs(value string) []string {
 func parseBaseURL(value string) (*url.URL, error) {
 	u, err := url.Parse(value)
 	if err != nil || u.Scheme == "" || u.Host == "" || (u.Scheme != "http" && u.Scheme != "https") || u.User != nil || u.RawQuery != "" || u.Fragment != "" {
-		return nil, fmt.Errorf("OXBIN_BASE_URL must be an absolute http or https URL without credentials, query, or fragment")
+		return nil, fmt.Errorf("FAINTLY_BASE_URL must be an absolute http or https URL without credentials, query, or fragment")
 	}
 	if u.Path != "" && u.Path != "/" {
-		return nil, fmt.Errorf("OXBIN_BASE_URL must not include a path")
+		return nil, fmt.Errorf("FAINTLY_BASE_URL must not include a path")
 	}
 	u.Path = ""
 	return u, nil
@@ -225,28 +231,28 @@ func parseBaseURL(value string) (*url.URL, error) {
 
 func parseListenAddr(value string) (string, error) {
 	if value == "" {
-		return "", fmt.Errorf("OXBIN_LISTEN_ADDR must not be empty")
+		return "", fmt.Errorf("FAINTLY_LISTEN_ADDR must not be empty")
 	}
 	if _, _, err := net.SplitHostPort(value); err != nil {
-		return "", fmt.Errorf("OXBIN_LISTEN_ADDR must be a host:port: %w", err)
+		return "", fmt.Errorf("FAINTLY_LISTEN_ADDR must be a host:port: %w", err)
 	}
 	return value, nil
 }
 
 func parseDataDir(value string) (string, error) {
 	if value == "" {
-		return "", fmt.Errorf("OXBIN_DATA_DIR must not be empty")
+		return "", fmt.Errorf("FAINTLY_DATA_DIR must not be empty")
 	}
 	if strings.ContainsRune(value, '\x00') {
-		return "", fmt.Errorf("OXBIN_DATA_DIR contains an invalid NUL byte")
+		return "", fmt.Errorf("FAINTLY_DATA_DIR contains an invalid NUL byte")
 	}
 	path := filepath.Clean(value)
 	info, err := os.Stat(path)
 	if err == nil && !info.IsDir() {
-		return "", fmt.Errorf("OXBIN_DATA_DIR must be a directory")
+		return "", fmt.Errorf("FAINTLY_DATA_DIR must be a directory")
 	}
 	if err != nil && !os.IsNotExist(err) {
-		return "", fmt.Errorf("OXBIN_DATA_DIR cannot be inspected: %w", err)
+		return "", fmt.Errorf("FAINTLY_DATA_DIR cannot be inspected: %w", err)
 	}
 	return path, nil
 }
@@ -254,24 +260,24 @@ func parseDataDir(value string) (string, error) {
 func parseMaxPasteBytes(value string) (int64, error) {
 	bytes, err := strconv.ParseInt(value, 10, 64)
 	if err != nil || bytes < 1 || bytes > maxPasteBytes {
-		return 0, fmt.Errorf("OXBIN_MAX_PASTE_BYTES must be between 1 and %d", maxPasteBytes)
+		return 0, fmt.Errorf("FAINTLY_MAX_PASTE_BYTES must be between 1 and %d", maxPasteBytes)
 	}
 	return bytes, nil
 }
 
 func parseExpiries(value string) ([]time.Duration, error) {
 	if value == "" {
-		return nil, fmt.Errorf("OXBIN_ALLOWED_EXPIRIES must include at least one duration")
+		return nil, fmt.Errorf("FAINTLY_ALLOWED_EXPIRIES must include at least one duration")
 	}
 	parts := strings.Split(value, ",")
 	durations := make([]time.Duration, 0, len(parts))
 	for _, part := range parts {
 		duration, err := parseExpiry(strings.TrimSpace(part))
 		if err != nil {
-			return nil, fmt.Errorf("OXBIN_ALLOWED_EXPIRIES: %w", err)
+			return nil, fmt.Errorf("FAINTLY_ALLOWED_EXPIRIES: %w", err)
 		}
 		if containsDuration(durations, duration) {
-			return nil, fmt.Errorf("OXBIN_ALLOWED_EXPIRIES contains duplicate duration %q", part)
+			return nil, fmt.Errorf("FAINTLY_ALLOWED_EXPIRIES contains duplicate duration %q", part)
 		}
 		durations = append(durations, duration)
 	}
@@ -311,7 +317,7 @@ func parseTrustedProxies(value string) ([]netip.Prefix, error) {
 	for _, part := range parts {
 		prefix, err := netip.ParsePrefix(strings.TrimSpace(part))
 		if err != nil {
-			return nil, fmt.Errorf("OXBIN_TRUSTED_PROXIES contains invalid CIDR %q", part)
+			return nil, fmt.Errorf("FAINTLY_TRUSTED_PROXIES contains invalid CIDR %q", part)
 		}
 		prefixes = append(prefixes, prefix.Masked())
 	}

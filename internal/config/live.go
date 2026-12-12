@@ -51,84 +51,84 @@ type liveConfig struct {
 }
 
 func loadLiveConfig(get func(string, string) string) (liveConfig, error) {
-	roomLifetime, err := parseBoundedDuration("OXBIN_LIVE_ROOM_LIFETIME", get("OXBIN_LIVE_ROOM_LIFETIME", defaultLiveRoomLifetime.String()), time.Minute, maxLiveRoomLifetime)
+	roomLifetime, err := parseBoundedDuration("FAINTLY_LIVE_ROOM_LIFETIME", get("FAINTLY_LIVE_ROOM_LIFETIME", defaultLiveRoomLifetime.String()), time.Minute, maxLiveRoomLifetime)
 	if err != nil {
 		return liveConfig{}, err
 	}
-	maxTabs, err := parseBoundedInt("OXBIN_LIVE_MAX_TABS", get("OXBIN_LIVE_MAX_TABS", strconv.Itoa(defaultLiveMaxTabs)), 1, maxLiveTabs)
+	maxTabs, err := parseBoundedInt("FAINTLY_LIVE_MAX_TABS", get("FAINTLY_LIVE_MAX_TABS", strconv.Itoa(defaultLiveMaxTabs)), 1, maxLiveTabs)
 	if err != nil {
 		return liveConfig{}, err
 	}
-	maxBytes, err := parseBoundedInt64("OXBIN_LIVE_MAX_BYTES", get("OXBIN_LIVE_MAX_BYTES", strconv.FormatInt(defaultLiveMaxBytes, 10)), 1, maxLiveBytes)
+	maxBytes, err := parseBoundedInt64("FAINTLY_LIVE_MAX_BYTES", get("FAINTLY_LIVE_MAX_BYTES", strconv.FormatInt(defaultLiveMaxBytes, 10)), 1, maxLiveBytes)
 	if err != nil {
 		return liveConfig{}, err
 	}
-	maxWriters, err := parseBoundedInt("OXBIN_LIVE_MAX_WRITERS", get("OXBIN_LIVE_MAX_WRITERS", strconv.Itoa(defaultLiveMaxWriters)), 1, maxLiveParticipants)
+	maxWriters, err := parseBoundedInt("FAINTLY_LIVE_MAX_WRITERS", get("FAINTLY_LIVE_MAX_WRITERS", strconv.Itoa(defaultLiveMaxWriters)), 1, maxLiveParticipants)
 	if err != nil {
 		return liveConfig{}, err
 	}
-	maxViewers, err := parseBoundedInt("OXBIN_LIVE_MAX_VIEWERS", get("OXBIN_LIVE_MAX_VIEWERS", strconv.Itoa(defaultLiveMaxViewers)), 0, maxLiveParticipants)
+	maxViewers, err := parseBoundedInt("FAINTLY_LIVE_MAX_VIEWERS", get("FAINTLY_LIVE_MAX_VIEWERS", strconv.Itoa(defaultLiveMaxViewers)), 0, maxLiveParticipants)
 	if err != nil {
 		return liveConfig{}, err
 	}
-	maxParticipants, err := parseBoundedInt("OXBIN_LIVE_MAX_PARTICIPANTS", get("OXBIN_LIVE_MAX_PARTICIPANTS", strconv.Itoa(defaultLiveMaxParticipants)), 1, maxLiveParticipants)
+	maxParticipants, err := parseBoundedInt("FAINTLY_LIVE_MAX_PARTICIPANTS", get("FAINTLY_LIVE_MAX_PARTICIPANTS", strconv.Itoa(defaultLiveMaxParticipants)), 1, maxLiveParticipants)
 	if err != nil {
 		return liveConfig{}, err
 	}
-	maxMessageBytes, err := parseBoundedInt("OXBIN_LIVE_MAX_MESSAGE_BYTES", get("OXBIN_LIVE_MAX_MESSAGE_BYTES", strconv.Itoa(defaultLiveMaxMessageBytes)), 1, maxLiveMessageBytes)
+	maxMessageBytes, err := parseBoundedInt("FAINTLY_LIVE_MAX_MESSAGE_BYTES", get("FAINTLY_LIVE_MAX_MESSAGE_BYTES", strconv.Itoa(defaultLiveMaxMessageBytes)), 1, maxLiveMessageBytes)
 	if err != nil {
 		return liveConfig{}, err
 	}
-	heartbeatInterval, err := parseBoundedDuration("OXBIN_LIVE_HEARTBEAT_INTERVAL", get("OXBIN_LIVE_HEARTBEAT_INTERVAL", defaultLiveHeartbeat.String()), 5*time.Second, 5*time.Minute)
+	heartbeatInterval, err := parseBoundedDuration("FAINTLY_LIVE_HEARTBEAT_INTERVAL", get("FAINTLY_LIVE_HEARTBEAT_INTERVAL", defaultLiveHeartbeat.String()), 5*time.Second, 5*time.Minute)
 	if err != nil {
 		return liveConfig{}, err
 	}
-	reconnectGrace, err := parseBoundedDuration("OXBIN_LIVE_RECONNECT_GRACE", get("OXBIN_LIVE_RECONNECT_GRACE", defaultLiveReconnectGrace.String()), 5*time.Second, 5*time.Minute)
+	reconnectGrace, err := parseBoundedDuration("FAINTLY_LIVE_RECONNECT_GRACE", get("FAINTLY_LIVE_RECONNECT_GRACE", defaultLiveReconnectGrace.String()), 5*time.Second, 5*time.Minute)
 	if err != nil {
 		return liveConfig{}, err
 	}
-	participantTimeout, err := parseBoundedDuration("OXBIN_LIVE_PARTICIPANT_TIMEOUT", get("OXBIN_LIVE_PARTICIPANT_TIMEOUT", defaultLiveParticipantTTL.String()), 10*time.Second, 10*time.Minute)
+	participantTimeout, err := parseBoundedDuration("FAINTLY_LIVE_PARTICIPANT_TIMEOUT", get("FAINTLY_LIVE_PARTICIPANT_TIMEOUT", defaultLiveParticipantTTL.String()), 10*time.Second, 10*time.Minute)
 	if err != nil {
 		return liveConfig{}, err
 	}
-	createRate, err := parseRate("OXBIN_LIVE_CREATE_RATE", get("OXBIN_LIVE_CREATE_RATE", "10/1h"))
+	createRate, err := parseRate("FAINTLY_LIVE_CREATE_RATE", get("FAINTLY_LIVE_CREATE_RATE", "10/1h"))
 	if err != nil {
 		return liveConfig{}, err
 	}
-	unlockRate, err := parseRate("OXBIN_LIVE_UNLOCK_RATE", get("OXBIN_LIVE_UNLOCK_RATE", "10/15m"))
+	unlockRate, err := parseRate("FAINTLY_LIVE_UNLOCK_RATE", get("FAINTLY_LIVE_UNLOCK_RATE", "10/15m"))
 	if err != nil {
 		return liveConfig{}, err
 	}
-	connectionRate, err := parseRate("OXBIN_LIVE_CONNECTION_RATE", get("OXBIN_LIVE_CONNECTION_RATE", "60/1m"))
+	connectionRate, err := parseRate("FAINTLY_LIVE_CONNECTION_RATE", get("FAINTLY_LIVE_CONNECTION_RATE", "60/1m"))
 	if err != nil {
 		return liveConfig{}, err
 	}
-	messageRate, err := parseRate("OXBIN_LIVE_MESSAGE_RATE", get("OXBIN_LIVE_MESSAGE_RATE", "2400/1m"))
+	messageRate, err := parseRate("FAINTLY_LIVE_MESSAGE_RATE", get("FAINTLY_LIVE_MESSAGE_RATE", "2400/1m"))
 	if err != nil {
 		return liveConfig{}, err
 	}
-	maxConnections, err := parseBoundedInt("OXBIN_LIVE_MAX_CONNECTIONS", get("OXBIN_LIVE_MAX_CONNECTIONS", strconv.Itoa(defaultLiveMaxConnections)), 1, maxLiveConnections)
+	maxConnections, err := parseBoundedInt("FAINTLY_LIVE_MAX_CONNECTIONS", get("FAINTLY_LIVE_MAX_CONNECTIONS", strconv.Itoa(defaultLiveMaxConnections)), 1, maxLiveConnections)
 	if err != nil {
 		return liveConfig{}, err
 	}
-	snapshotLimits, err := parseSnapshotLimits(get("OXBIN_LIVE_SNAPSHOT_LIMITS", strconv.Itoa(defaultLiveSnapshotRows)+"/"+strconv.FormatInt(defaultLiveSnapshotBytes, 10)))
+	snapshotLimits, err := parseSnapshotLimits(get("FAINTLY_LIVE_SNAPSHOT_LIMITS", strconv.Itoa(defaultLiveSnapshotRows)+"/"+strconv.FormatInt(defaultLiveSnapshotBytes, 10)))
 	if err != nil {
 		return liveConfig{}, err
 	}
 	if int64(maxMessageBytes) > maxBytes {
-		return liveConfig{}, fmt.Errorf("OXBIN_LIVE_MAX_MESSAGE_BYTES must not exceed OXBIN_LIVE_MAX_BYTES")
+		return liveConfig{}, fmt.Errorf("FAINTLY_LIVE_MAX_MESSAGE_BYTES must not exceed FAINTLY_LIVE_MAX_BYTES")
 	}
 	if snapshotLimits.MaxBytes < maxBytes {
-		return liveConfig{}, fmt.Errorf("OXBIN_LIVE_SNAPSHOT_LIMITS bytes must be at least OXBIN_LIVE_MAX_BYTES")
+		return liveConfig{}, fmt.Errorf("FAINTLY_LIVE_SNAPSHOT_LIMITS bytes must be at least FAINTLY_LIVE_MAX_BYTES")
 	}
 	if maxWriters+maxViewers != maxParticipants {
-		return liveConfig{}, fmt.Errorf("OXBIN_LIVE_MAX_PARTICIPANTS must equal OXBIN_LIVE_MAX_WRITERS plus OXBIN_LIVE_MAX_VIEWERS")
+		return liveConfig{}, fmt.Errorf("FAINTLY_LIVE_MAX_PARTICIPANTS must equal FAINTLY_LIVE_MAX_WRITERS plus FAINTLY_LIVE_MAX_VIEWERS")
 	}
 	if participantTimeout < 2*heartbeatInterval {
-		return liveConfig{}, fmt.Errorf("OXBIN_LIVE_PARTICIPANT_TIMEOUT must be at least twice OXBIN_LIVE_HEARTBEAT_INTERVAL")
+		return liveConfig{}, fmt.Errorf("FAINTLY_LIVE_PARTICIPANT_TIMEOUT must be at least twice FAINTLY_LIVE_HEARTBEAT_INTERVAL")
 	}
 	if reconnectGrace >= participantTimeout {
-		return liveConfig{}, fmt.Errorf("OXBIN_LIVE_RECONNECT_GRACE must be shorter than OXBIN_LIVE_PARTICIPANT_TIMEOUT")
+		return liveConfig{}, fmt.Errorf("FAINTLY_LIVE_RECONNECT_GRACE must be shorter than FAINTLY_LIVE_PARTICIPANT_TIMEOUT")
 	}
 	return liveConfig{
 		roomLifetime:       roomLifetime,
@@ -177,13 +177,13 @@ func parseBoundedInt64(name, value string, minimum, maximum int64) (int64, error
 func parseSnapshotLimits(value string) (LiveSnapshotLimits, error) {
 	rowsText, bytesText, ok := strings.Cut(value, "/")
 	if !ok || strings.Contains(bytesText, "/") {
-		return LiveSnapshotLimits{}, fmt.Errorf("OXBIN_LIVE_SNAPSHOT_LIMITS must use rows/bytes syntax")
+		return LiveSnapshotLimits{}, fmt.Errorf("FAINTLY_LIVE_SNAPSHOT_LIMITS must use rows/bytes syntax")
 	}
-	rows, err := parseBoundedInt("OXBIN_LIVE_SNAPSHOT_LIMITS rows", rowsText, 1, maxLiveSnapshotRows)
+	rows, err := parseBoundedInt("FAINTLY_LIVE_SNAPSHOT_LIMITS rows", rowsText, 1, maxLiveSnapshotRows)
 	if err != nil {
 		return LiveSnapshotLimits{}, err
 	}
-	bytes, err := parseBoundedInt64("OXBIN_LIVE_SNAPSHOT_LIMITS bytes", bytesText, 1, maxLiveSnapshotBytes)
+	bytes, err := parseBoundedInt64("FAINTLY_LIVE_SNAPSHOT_LIMITS bytes", bytesText, 1, maxLiveSnapshotBytes)
 	if err != nil {
 		return LiveSnapshotLimits{}, err
 	}

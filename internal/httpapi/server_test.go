@@ -20,7 +20,7 @@ const testIndexHTML = `<html lang="en" data-hosted-service="false" data-live-ena
 <meta name="description" content="Create temporary text and code pastes with memorable links, automatic expiry, and optional client-side encryption." />
 <meta name="robots" content="index, follow" />
 <meta property="og:title" content="Faintly — Temporary text and code sharing" />
-<!-- OXBIN_RUNTIME_SEO -->
+<!-- FAINTLY_RUNTIME_SEO -->
 <title>Faintly — Temporary text and code sharing</title>
 </head><body><div id="root"></div></body></html>`
 
@@ -226,7 +226,8 @@ func TestHostedPublicPagesAreIndexableAndDiscoverable(t *testing.T) {
 		"index.html": &fstest.MapFile{Data: []byte(testIndexHTML)},
 	}
 	cfg := testConfig(t)
-	cfg.BaseURL = &url.URL{Scheme: "https", Host: "0xbin.app"}
+	cfg.Hosted = true
+	cfg.BaseURL = &url.URL{Scheme: "https", Host: "hosted.example"}
 	handler := NewHandlerWithFrontend(cfg, nil, bundle)
 
 	for _, page := range hostedPublicPages {
@@ -240,7 +241,7 @@ func TestHostedPublicPagesAreIndexableAndDiscoverable(t *testing.T) {
 		}
 		for _, expected := range []string{
 			`data-hosted-service="true"`,
-			`rel="canonical" href="https://0xbin.app` + page.Path + `"`,
+			`rel="canonical" href="https://hosted.example` + page.Path + `"`,
 			`<title>` + html.EscapeString(page.Title) + `</title>`,
 			`content="` + html.EscapeString(page.Description) + `"`,
 		} {
@@ -256,7 +257,7 @@ func TestHostedPublicPagesAreIndexableAndDiscoverable(t *testing.T) {
 		t.Fatalf("hosted sitemap entries = %d, want %d", strings.Count(sitemap.Body.String(), "<loc>"), 1+len(hostedPublicPages))
 	}
 	for _, page := range append([]publicPageSEO{homepageSEO}, hostedPublicPages...) {
-		if !strings.Contains(sitemap.Body.String(), "<loc>https://0xbin.app"+page.Path+"</loc>") {
+		if !strings.Contains(sitemap.Body.String(), "<loc>https://hosted.example"+page.Path+"</loc>") {
 			t.Errorf("hosted sitemap is missing %s", page.Path)
 		}
 	}

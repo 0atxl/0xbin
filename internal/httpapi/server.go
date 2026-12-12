@@ -28,7 +28,6 @@ import (
 var ErrServerClosed = http.ErrServerClosed
 
 const (
-	hostedDomain           = "0xbin.app"
 	defaultPageTitle       = "Faintly — Temporary text and code sharing"
 	defaultPageDescription = "Create temporary text and code pastes with memorable links, automatic expiry, and optional client-side encryption."
 )
@@ -221,14 +220,13 @@ func newHandlerWithAPI(cfg config.Config, pastes PasteService, frontend fs.FS, r
 		mux.HandleFunc("/", notFound)
 	} else {
 		publicURL := strings.TrimSuffix(cfg.BaseURL.String(), "/")
-		hostedService := strings.EqualFold(cfg.BaseURL.Hostname(), hostedDomain)
 		mux.HandleFunc("GET /robots.txt", func(w http.ResponseWriter, r *http.Request) {
 			serveRobots(w, r, publicURL)
 		})
 		mux.HandleFunc("GET /sitemap.xml", func(w http.ResponseWriter, r *http.Request) {
-			serveSitemap(w, r, publicURL, hostedService)
+			serveSitemap(w, r, publicURL, cfg.Hosted)
 		})
-		mux.Handle("/", frontendHandler(frontend, publicURL, hostedService, cfg.LiveEnabled))
+		mux.Handle("/", frontendHandler(frontend, publicURL, cfg.Hosted, cfg.LiveEnabled))
 	}
 	return securityHeaders(cfg, requestID(recoverPanics(clientIP(mux, cfg.TrustedProxies))))
 }
@@ -365,7 +363,7 @@ func injectPageSEO(contents []byte, canonicalURL string, page publicPageSEO) []b
 			metadata = append(metadata, []byte("\n    <script type=\"application/ld+json\">"+string(structuredData)+"</script>")...)
 		}
 	}
-	const marker = "<!-- OXBIN_RUNTIME_SEO -->"
+	const marker = "<!-- FAINTLY_RUNTIME_SEO -->"
 	if bytes.Contains(contents, []byte(marker)) {
 		return bytes.Replace(contents, []byte(marker), metadata, 1)
 	}

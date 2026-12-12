@@ -154,7 +154,7 @@ func measureLivePersistenceWAL(tb testing.TB, edits int, optimized bool) livePer
 		}
 	}
 	editDuration := time.Since(started)
-	info, err := os.Stat(filepath.Join(dataDir, "0xbin.db-wal"))
+	info, err := os.Stat(filepath.Join(dataDir, "faintly.db-wal"))
 	if err != nil {
 		tb.Fatal(err)
 	}

@@ -48,7 +48,7 @@ func TestOpenMigratesExistingPasteDatabaseWithoutDataLoss(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
 	dir := t.TempDir()
-	db, err := sql.Open("sqlite", filepath.Join(dir, "0xbin.db"))
+	db, err := sql.Open("sqlite", filepath.Join(dir, "faintly.db"))
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -54,7 +54,6 @@ import { loadEditorLanguage } from "./languages";
 import { CodeEditor, LanguageMenu } from "./editor";
 import { browserShareURL } from "./share-url";
 import { findSearchMatches, type SearchMatch } from "./search";
-import { isHostedService } from "./hosted";
 import { HostedMenu, PolicyPage } from "./policies";
 import { Guide } from "./guide";
 import "./styles.css";
@@ -75,10 +74,8 @@ function currentRoute(hostedService: boolean, liveEnabled: boolean): Route {
 }
 
 export function App() {
-  const hostedService = isHostedService(
-    window.location.hostname,
-    document.documentElement.dataset.hostedService,
-  );
+  const hostedService =
+    document.documentElement.dataset.hostedService === "true";
   const liveEnabled = document.documentElement.dataset.liveEnabled !== "false";
   const [route, setRoute] = useState<Route>(() =>
     currentRoute(hostedService, liveEnabled),

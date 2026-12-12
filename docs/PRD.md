@@ -220,6 +220,10 @@ Requirements use `FR-<area>-<number>` identifiers.
 
 ### 7.8 Self-hosting
 
+The editor opens at `/` by default on every hostname. Only the official
+deployment sets `FAINTLY_HOSTED=true` to enable the landing page and operator
+policies. `FAINTLY_BASE_URL` controls public URLs independently.
+
 - **FR-HOST-01:** Official image runs as one application container.
 - **FR-HOST-02:** SQLite data persists through one mounted directory/volume.
 - **FR-HOST-03:** Configuration is validated at startup.
