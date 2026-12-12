@@ -6,6 +6,7 @@ The service still uses the 0xbin repository, deployment names and client command
 - **New paste** opens the editor at `/app` on the hosted service. Self-hosted instances open the editor directly at `/`. Use **?** for a short walkthrough.
 - Choose **1h**, **1d** (default), **3d** or **Once**. Once requires an explicit reveal and expires unopened after three days.
 - Unlisted pastes are readable by anyone with the link. Use the lock to encrypt sensitive text in your browser. Share the complete link including the key after `#`.
+- Choose **Markdown** in the language menu for a rendered preview. Switch views with Ctrl+Shift+V or use the draggable split on wide screens. Shared Markdown opens rendered. Copy and download preserve the source. HTML and remote images stay inactive.
 - **Create** copies the link and opens the viewer. A view-once link is consumed even if the key turns out to be wrong.
 - **Faintly Live** (LiveBin) lets people edit together for up to 24 hours. The server can read room text even with a room password.
 

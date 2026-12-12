@@ -245,6 +245,11 @@ remains 0xbin.app. Hosted `/` introduces the service and `/app` creates a paste.
 Self-hosted `/` opens the editor. Shared links go directly to their existing
 destinations. Only the introduction loads the animated ASCII scene.
 
+Markdown is opt-in via the `markdown` language in pastes and Live. Store and
+share the original text. Render a browser-local preview from text and safe
+elements only. Never interpret embedded HTML or fetch external media. Live
+view choices belong to each participant and are outside the wire protocol.
+
 The MVP frontend behaviour is defined here and in the PRD. Local design notes
 may refine implementation detail without changing the security and lifecycle
 behaviour settled here.

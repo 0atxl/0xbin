@@ -331,6 +331,14 @@ refine implementation detail when they are available.
 
 ### 8.2 Viewer state
 
+- Offer Markdown source, rendered preview and a resizable split with linked
+  scrolling on wide screens. Narrow screens use one view at a time. Remember
+  editing preferences locally. Shared Markdown opens rendered after any
+  required reveal or decryption. Copy, search and .md download use the source.
+- Render headings, lists, tasks, links, tables, quotes and code blocks with
+  individual copy actions. Treat HTML as text and show image descriptions
+  without fetching URLs. Live participants can choose views independently.
+
 - Loading, plaintext-ready, encrypted-key-required, decrypting, decrypted-ready, burn-confirmation, not-found, and service-error states
 - Copy success announced without relying only on color or animation
 - Key prompt traps focus correctly, closes safely, and never persists the key
