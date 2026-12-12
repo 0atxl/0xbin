@@ -3,10 +3,12 @@ package httpapi
 import (
 	"bytes"
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"net/netip"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -215,6 +217,35 @@ func TestMissBucketDeniesGETAndRawBeforeStorage(t *testing.T) {
 	}
 }
 
+func TestSingleTokenMissBudgetRecoversAfterStreak(t *testing.T) {
+	now := time.Unix(0, 0)
+	cfg := testConfig(t)
+	cfg.ReadRate.Count = 100
+	cfg.MissRate.Count = 1
+	cfg.MissRate.Window = time.Minute
+	service := &fakePasteService{getErr: paste.ErrNotFound}
+	handler := newHandlerWithAPIClock(cfg, service, nil, nil, nil, func() time.Time { return now })
+
+	for range 5 {
+		now = now.Add(time.Minute)
+		recorder := httptest.NewRecorder()
+		handler.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/api/v1/pastes/missingbrightotter", nil))
+		assertError(t, recorder, http.StatusNotFound, "not_found")
+	}
+	now = now.Add(time.Minute)
+	service.getErr = nil
+	service.result = testPaste()
+
+	recorder := httptest.NewRecorder()
+	handler.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/api/v1/pastes/quietbrightotter", nil))
+	if recorder.Code != http.StatusOK {
+		t.Fatalf("refilled hit status = %d: %s", recorder.Code, recorder.Body.String())
+	}
+	if service.getCalls != 6 {
+		t.Fatalf("refilled hit GetActive calls = %d, want 6", service.getCalls)
+	}
+}
+
 func TestExhaustedMissBucketDeniesHitUntilRefill(t *testing.T) {
 	now := time.Unix(0, 0)
 	cfg := testConfig(t)
@@ -372,6 +403,24 @@ func TestConcurrentPasteReadsAreRaceSafe(t *testing.T) {
 	group.Wait()
 	if got := service.getCalls.Load(); got != 32 {
 		t.Fatalf("GetActive calls = %d, want 32", got)
+	}
+}
+
+func TestSmallPasteLimitAcceptsMaximumEncryptedEnvelope(t *testing.T) {
+	created := testEncryptedPaste()
+	service := &fakePasteService{encryptedCreated: created, result: created}
+	cfg := testConfig(t)
+	cfg.MaxPasteBytes = 128
+	handler := NewHandler(cfg, service)
+	limit, err := paste.EncryptedPayloadLimit(cfg.MaxPasteBytes)
+	if err != nil {
+		t.Fatal(err)
+	}
+	body := `{"mode":"encrypted","payload":{"version":1,"algorithm":"A256GCM","iv":"AAECAwQFBgcICQoL","ciphertext":"` + base64.RawURLEncoding.EncodeToString(make([]byte, limit)) + `"},"expiry":"1h"}`
+	recorder := httptest.NewRecorder()
+	handler.ServeHTTP(recorder, httptest.NewRequest(http.MethodPost, "/api/v1/pastes", strings.NewReader(body)))
+	if recorder.Code != http.StatusCreated || service.encryptedCreateCalls != 1 {
+		t.Fatalf("create status/calls = %d/%d: %s", recorder.Code, service.encryptedCreateCalls, recorder.Body.String())
 	}
 }
 
@@ -559,6 +608,31 @@ func TestRateLimitReturnsRetryAfter(t *testing.T) {
 			if recorder.Header().Get("Retry-After") == "" {
 				t.Fatal("rate-limited response is missing Retry-After")
 			}
+		}
+	}
+}
+
+func TestTrustedTunnelSeparatesReadLimitsByVisitor(t *testing.T) {
+	cfg := testConfig(t)
+	cfg.TrustedProxies = []netip.Prefix{netip.MustParsePrefix("172.19.0.1/32")}
+	cfg.ReadRate.Count = 1
+	cfg.ReadRate.Window = time.Hour
+	handler := NewHandler(cfg, &fakePasteService{result: testPaste()})
+	for _, tc := range []struct {
+		forwarded string
+		want      int
+	}{
+		{"203.0.113.1", http.StatusOK},
+		{"203.0.113.2", http.StatusOK},
+		{"198.51.100.9, 203.0.113.1", http.StatusTooManyRequests},
+	} {
+		req := httptest.NewRequest(http.MethodGet, "/api/v1/pastes/quietbrightotter", nil)
+		req.RemoteAddr = "172.19.0.1:1234"
+		req.Header.Set("X-Forwarded-For", tc.forwarded)
+		rec := httptest.NewRecorder()
+		handler.ServeHTTP(rec, req)
+		if rec.Code != tc.want {
+			t.Errorf("forwarded %q: got %d, want %d", tc.forwarded, rec.Code, tc.want)
 		}
 	}
 }

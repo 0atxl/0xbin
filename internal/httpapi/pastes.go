@@ -79,7 +79,7 @@ func (api pasteAPI) create(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var request createPasteRequest
-	if err := decodeJSON(w, r, &request, requestLimitForDecodedContent(api.maxContentBytes, requestMetadataAllowance)); err != nil {
+	if err := decodeJSON(w, r, &request, pasteRequestLimit(api.maxContentBytes)); err != nil {
 		api.writeRequestError(w, r, err)
 		return
 	}
@@ -216,6 +216,17 @@ func responseForPaste(result paste.Paste) pasteResponse {
 		response.Payload = &result.Payload
 	}
 	return response
+}
+
+func pasteRequestLimit(maxContentBytes int64) int64 {
+	// Small limits can fit more base64url ciphertext than escaped plaintext
+	// because the encrypted payload includes a fixed metadata allowance.
+	limit, err := paste.EncryptedPayloadLimit(maxContentBytes)
+	if err != nil {
+		panic(err)
+	}
+	encrypted := ((limit+2)/3)*4 + requestMetadataAllowance
+	return max(encrypted, requestLimitForDecodedContent(maxContentBytes, requestMetadataAllowance))
 }
 
 func requestLimitForDecodedContent(maxContentBytes, metadataAllowance int64) int64 {

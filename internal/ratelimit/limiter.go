@@ -123,7 +123,7 @@ func (r *Registry) NextMissCost(identity string) int {
 	defer r.mu.Unlock()
 	r.evict(now)
 	state := r.misses[identity]
-	return missCostForStreak(state.consecutive + 1)
+	return r.missCostForStreak(state.consecutive + 1)
 }
 
 // RecordMiss increments the identity's miss streak and returns this miss's
@@ -137,11 +137,12 @@ func (r *Registry) RecordMiss(identity string) int {
 	state.consecutive++
 	state.seen = now
 	r.misses[identity] = state
-	return missCostForStreak(state.consecutive)
+	return r.missCostForStreak(state.consecutive)
 }
 
-func missCostForStreak(streak int) int {
-	if streak >= consecutiveMissThreshold {
+func (r *Registry) missCostForStreak(streak int) int {
+	// A one-token bucket can never refill enough to pay a double cost.
+	if streak >= consecutiveMissThreshold && r.rates[Miss].Count >= 2 {
 		return 2
 	}
 	return 1
