@@ -17,6 +17,9 @@ func TestLoadDefaults(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Load() error = %v", err)
 	}
+	if cfg.Hosted {
+		t.Fatal("hosted pages must be opt-in")
+	}
 	if got, want := cfg.BaseURL.String(), "http://localhost:8080"; got != want {
 		t.Errorf("BaseURL = %q, want %q", got, want)
 	}
@@ -43,6 +46,19 @@ func TestLoadDefaults(t *testing.T) {
 	}
 }
 
+func TestHostedModeIsExplicit(t *testing.T) {
+	t.Parallel()
+	cfg, err := Load(func(key string) (string, bool) {
+		if key == "FAINTLY_HOSTED" {
+			return "true", true
+		}
+		return "", false
+	})
+	if err != nil || !cfg.Hosted {
+		t.Fatalf("hosted mode = %t, error = %v", cfg.Hosted, err)
+	}
+}
+
 func TestLoadRejectsDataFile(t *testing.T) {
 	t.Parallel()
 	path := filepath.Join(t.TempDir(), "not-a-directory")
@@ -51,12 +67,12 @@ func TestLoadRejectsDataFile(t *testing.T) {
 	}
 
 	_, err := Load(func(key string) (string, bool) {
-		if key == "OXBIN_DATA_DIR" {
+		if key == "FAINTLY_DATA_DIR" {
 			return path, true
 		}
 		return "", false
 	})
-	if err == nil || !strings.Contains(err.Error(), "OXBIN_DATA_DIR") {
+	if err == nil || !strings.Contains(err.Error(), "FAINTLY_DATA_DIR") {
 		t.Fatalf("Load() error = %v, want data-directory error", err)
 	}
 }
@@ -69,32 +85,33 @@ func TestLoadRejectsInvalidConfiguration(t *testing.T) {
 		key   string
 		value string
 	}{
-		{"base URL", "OXBIN_BASE_URL", "ftp://example.com"},
-		{"listen address", "OXBIN_LISTEN_ADDR", "not-an-address"},
-		{"data path", "OXBIN_DATA_DIR", "\x00"},
-		{"paste limit", "OXBIN_MAX_PASTE_BYTES", "1048577"},
-		{"default expiry", "OXBIN_DEFAULT_EXPIRY", "73h"},
-		{"allowed expiry beyond 72 hours", "OXBIN_ALLOWED_EXPIRIES", "73h"},
-		{"allowed expiry", "OXBIN_ALLOWED_EXPIRIES", "1h,1h"},
-		{"rate", "OXBIN_CREATE_RATE", "fifteen/hour"},
-		{"consume rate", "OXBIN_CONSUME_RATE", "fifteen/hour"},
-		{"trusted proxy", "OXBIN_TRUSTED_PROXIES", "not-a-cidr"},
-		{"creation switch", "OXBIN_CREATION_ENABLED", "sometimes"},
-		{"timeout", "OXBIN_SHUTDOWN_TIMEOUT", "0s"},
-		{"live lifetime", "OXBIN_LIVE_ROOM_LIFETIME", "25h"},
-		{"live tabs", "OXBIN_LIVE_MAX_TABS", "65"},
-		{"live bytes", "OXBIN_LIVE_MAX_BYTES", "0"},
-		{"live enabled", "OXBIN_LIVE_ENABLED", "sometimes"},
-		{"live writers", "OXBIN_LIVE_MAX_WRITERS", "0"},
-		{"live viewers", "OXBIN_LIVE_MAX_VIEWERS", "257"},
-		{"live participants", "OXBIN_LIVE_MAX_PARTICIPANTS", "257"},
-		{"live message bytes", "OXBIN_LIVE_MAX_MESSAGE_BYTES", "1048577"},
-		{"live heartbeat", "OXBIN_LIVE_HEARTBEAT_INTERVAL", "1s"},
-		{"live reconnect grace", "OXBIN_LIVE_RECONNECT_GRACE", "1s"},
-		{"live participant timeout", "OXBIN_LIVE_PARTICIPANT_TIMEOUT", "1s"},
-		{"live create rate", "OXBIN_LIVE_CREATE_RATE", "bad"},
-		{"live snapshot limits", "OXBIN_LIVE_SNAPSHOT_LIMITS", "1000"},
-		{"live connections", "OXBIN_LIVE_MAX_CONNECTIONS", "10001"},
+		{"base URL", "FAINTLY_BASE_URL", "ftp://example.com"},
+		{"listen address", "FAINTLY_LISTEN_ADDR", "not-an-address"},
+		{"data path", "FAINTLY_DATA_DIR", "\x00"},
+		{"paste limit", "FAINTLY_MAX_PASTE_BYTES", "1048577"},
+		{"default expiry", "FAINTLY_DEFAULT_EXPIRY", "73h"},
+		{"allowed expiry beyond 72 hours", "FAINTLY_ALLOWED_EXPIRIES", "73h"},
+		{"allowed expiry", "FAINTLY_ALLOWED_EXPIRIES", "1h,1h"},
+		{"rate", "FAINTLY_CREATE_RATE", "fifteen/hour"},
+		{"consume rate", "FAINTLY_CONSUME_RATE", "fifteen/hour"},
+		{"trusted proxy", "FAINTLY_TRUSTED_PROXIES", "not-a-cidr"},
+		{"hosted switch", "FAINTLY_HOSTED", "sometimes"},
+		{"creation switch", "FAINTLY_CREATION_ENABLED", "sometimes"},
+		{"timeout", "FAINTLY_SHUTDOWN_TIMEOUT", "0s"},
+		{"live lifetime", "FAINTLY_LIVE_ROOM_LIFETIME", "25h"},
+		{"live tabs", "FAINTLY_LIVE_MAX_TABS", "65"},
+		{"live bytes", "FAINTLY_LIVE_MAX_BYTES", "0"},
+		{"live enabled", "FAINTLY_LIVE_ENABLED", "sometimes"},
+		{"live writers", "FAINTLY_LIVE_MAX_WRITERS", "0"},
+		{"live viewers", "FAINTLY_LIVE_MAX_VIEWERS", "257"},
+		{"live participants", "FAINTLY_LIVE_MAX_PARTICIPANTS", "257"},
+		{"live message bytes", "FAINTLY_LIVE_MAX_MESSAGE_BYTES", "1048577"},
+		{"live heartbeat", "FAINTLY_LIVE_HEARTBEAT_INTERVAL", "1s"},
+		{"live reconnect grace", "FAINTLY_LIVE_RECONNECT_GRACE", "1s"},
+		{"live participant timeout", "FAINTLY_LIVE_PARTICIPANT_TIMEOUT", "1s"},
+		{"live create rate", "FAINTLY_LIVE_CREATE_RATE", "bad"},
+		{"live snapshot limits", "FAINTLY_LIVE_SNAPSHOT_LIMITS", "1000"},
+		{"live connections", "FAINTLY_LIVE_MAX_CONNECTIONS", "10001"},
 	}
 
 	for _, test := range tests {
@@ -120,22 +137,22 @@ func TestLoadLiveLimits(t *testing.T) {
 
 	cfg, err := Load(func(key string) (string, bool) {
 		values := map[string]string{
-			"OXBIN_LIVE_ROOM_LIFETIME":       "12h",
-			"OXBIN_LIVE_MAX_TABS":            "16",
-			"OXBIN_LIVE_MAX_BYTES":           "2097152",
-			"OXBIN_LIVE_MAX_WRITERS":         "12",
-			"OXBIN_LIVE_MAX_VIEWERS":         "52",
-			"OXBIN_LIVE_MAX_PARTICIPANTS":    "64",
-			"OXBIN_LIVE_MAX_MESSAGE_BYTES":   "131072",
-			"OXBIN_LIVE_HEARTBEAT_INTERVAL":  "30s",
-			"OXBIN_LIVE_RECONNECT_GRACE":     "45s",
-			"OXBIN_LIVE_PARTICIPANT_TIMEOUT": "90s",
-			"OXBIN_LIVE_CREATE_RATE":         "20/1h",
-			"OXBIN_LIVE_UNLOCK_RATE":         "12/10m",
-			"OXBIN_LIVE_CONNECTION_RATE":     "120/1m",
-			"OXBIN_LIVE_MESSAGE_RATE":        "1200/1m",
-			"OXBIN_LIVE_MAX_CONNECTIONS":     "2000",
-			"OXBIN_LIVE_SNAPSHOT_LIMITS":     "2000/8388608",
+			"FAINTLY_LIVE_ROOM_LIFETIME":       "12h",
+			"FAINTLY_LIVE_MAX_TABS":            "16",
+			"FAINTLY_LIVE_MAX_BYTES":           "2097152",
+			"FAINTLY_LIVE_MAX_WRITERS":         "12",
+			"FAINTLY_LIVE_MAX_VIEWERS":         "52",
+			"FAINTLY_LIVE_MAX_PARTICIPANTS":    "64",
+			"FAINTLY_LIVE_MAX_MESSAGE_BYTES":   "131072",
+			"FAINTLY_LIVE_HEARTBEAT_INTERVAL":  "30s",
+			"FAINTLY_LIVE_RECONNECT_GRACE":     "45s",
+			"FAINTLY_LIVE_PARTICIPANT_TIMEOUT": "90s",
+			"FAINTLY_LIVE_CREATE_RATE":         "20/1h",
+			"FAINTLY_LIVE_UNLOCK_RATE":         "12/10m",
+			"FAINTLY_LIVE_CONNECTION_RATE":     "120/1m",
+			"FAINTLY_LIVE_MESSAGE_RATE":        "1200/1m",
+			"FAINTLY_LIVE_MAX_CONNECTIONS":     "2000",
+			"FAINTLY_LIVE_SNAPSHOT_LIMITS":     "2000/8388608",
 		}
 		value, ok := values[key]
 		return value, ok
@@ -158,7 +175,7 @@ func TestLoadLiveContentLimitBelowAndAboveFormerDefault(t *testing.T) {
 		t.Run(maxBytes, func(t *testing.T) {
 			t.Parallel()
 			cfg, err := Load(func(key string) (string, bool) {
-				if key == "OXBIN_LIVE_MAX_BYTES" {
+				if key == "FAINTLY_LIVE_MAX_BYTES" {
 					return maxBytes, true
 				}
 				return "", false
@@ -178,62 +195,62 @@ func TestLoadRejectsIncoherentLiveLimits(t *testing.T) {
 
 	_, err := Load(func(key string) (string, bool) {
 		values := map[string]string{
-			"OXBIN_LIVE_MAX_BYTES":         "1024",
-			"OXBIN_LIVE_MAX_MESSAGE_BYTES": "2048",
+			"FAINTLY_LIVE_MAX_BYTES":         "1024",
+			"FAINTLY_LIVE_MAX_MESSAGE_BYTES": "2048",
 		}
 		value, ok := values[key]
 		return value, ok
 	})
-	if err == nil || !strings.Contains(err.Error(), "OXBIN_LIVE_MAX_MESSAGE_BYTES") {
+	if err == nil || !strings.Contains(err.Error(), "FAINTLY_LIVE_MAX_MESSAGE_BYTES") {
 		t.Fatalf("Load() error = %v, want max-message incoherence", err)
 	}
 
 	_, err = Load(func(key string) (string, bool) {
 		values := map[string]string{
-			"OXBIN_LIVE_MAX_BYTES":       "2097152",
-			"OXBIN_LIVE_SNAPSHOT_LIMITS": "1000/1048576",
+			"FAINTLY_LIVE_MAX_BYTES":       "2097152",
+			"FAINTLY_LIVE_SNAPSHOT_LIMITS": "1000/1048576",
 		}
 		value, ok := values[key]
 		return value, ok
 	})
-	if err == nil || !strings.Contains(err.Error(), "OXBIN_LIVE_SNAPSHOT_LIMITS") {
+	if err == nil || !strings.Contains(err.Error(), "FAINTLY_LIVE_SNAPSHOT_LIMITS") {
 		t.Fatalf("Load() error = %v, want snapshot incoherence", err)
 	}
 
 	_, err = Load(func(key string) (string, bool) {
 		values := map[string]string{
-			"OXBIN_LIVE_MAX_WRITERS":      "10",
-			"OXBIN_LIVE_MAX_VIEWERS":      "100",
-			"OXBIN_LIVE_MAX_PARTICIPANTS": "109",
+			"FAINTLY_LIVE_MAX_WRITERS":      "10",
+			"FAINTLY_LIVE_MAX_VIEWERS":      "100",
+			"FAINTLY_LIVE_MAX_PARTICIPANTS": "109",
 		}
 		value, ok := values[key]
 		return value, ok
 	})
-	if err == nil || !strings.Contains(err.Error(), "OXBIN_LIVE_MAX_PARTICIPANTS") {
+	if err == nil || !strings.Contains(err.Error(), "FAINTLY_LIVE_MAX_PARTICIPANTS") {
 		t.Fatalf("Load() error = %v, want capacity incoherence", err)
 	}
 
 	_, err = Load(func(key string) (string, bool) {
 		values := map[string]string{
-			"OXBIN_LIVE_HEARTBEAT_INTERVAL":  "40s",
-			"OXBIN_LIVE_PARTICIPANT_TIMEOUT": "60s",
+			"FAINTLY_LIVE_HEARTBEAT_INTERVAL":  "40s",
+			"FAINTLY_LIVE_PARTICIPANT_TIMEOUT": "60s",
 		}
 		value, ok := values[key]
 		return value, ok
 	})
-	if err == nil || !strings.Contains(err.Error(), "OXBIN_LIVE_PARTICIPANT_TIMEOUT") {
+	if err == nil || !strings.Contains(err.Error(), "FAINTLY_LIVE_PARTICIPANT_TIMEOUT") {
 		t.Fatalf("Load() error = %v, want heartbeat/participant timeout incoherence", err)
 	}
 
 	_, err = Load(func(key string) (string, bool) {
 		values := map[string]string{
-			"OXBIN_LIVE_RECONNECT_GRACE":     "60s",
-			"OXBIN_LIVE_PARTICIPANT_TIMEOUT": "60s",
+			"FAINTLY_LIVE_RECONNECT_GRACE":     "60s",
+			"FAINTLY_LIVE_PARTICIPANT_TIMEOUT": "60s",
 		}
 		value, ok := values[key]
 		return value, ok
 	})
-	if err == nil || !strings.Contains(err.Error(), "OXBIN_LIVE_RECONNECT_GRACE") {
+	if err == nil || !strings.Contains(err.Error(), "FAINTLY_LIVE_RECONNECT_GRACE") {
 		t.Fatalf("Load() error = %v, want reconnect/participant timeout incoherence", err)
 	}
 }
@@ -242,10 +259,10 @@ func TestLoadDisablesLiveWithoutLoadingLiveLimits(t *testing.T) {
 	t.Parallel()
 
 	cfg, err := Load(func(key string) (string, bool) {
-		if key == "OXBIN_LIVE_ENABLED" {
+		if key == "FAINTLY_LIVE_ENABLED" {
 			return "false", true
 		}
-		if key == "OXBIN_LIVE_MAX_WRITERS" {
+		if key == "FAINTLY_LIVE_MAX_WRITERS" {
 			return "not-used", true
 		}
 		return "", false
@@ -262,10 +279,10 @@ func TestLoadAccepts72HourExpiry(t *testing.T) {
 	t.Parallel()
 
 	cfg, err := Load(func(key string) (string, bool) {
-		if key == "OXBIN_ALLOWED_EXPIRIES" {
+		if key == "FAINTLY_ALLOWED_EXPIRIES" {
 			return "72h", true
 		}
-		if key == "OXBIN_DEFAULT_EXPIRY" {
+		if key == "FAINTLY_DEFAULT_EXPIRY" {
 			return "72h", true
 		}
 		return "", false
@@ -283,15 +300,15 @@ func TestLoadRequiresDefaultExpiryToBeAllowed(t *testing.T) {
 
 	_, err := Load(func(key string) (string, bool) {
 		switch key {
-		case "OXBIN_ALLOWED_EXPIRIES":
+		case "FAINTLY_ALLOWED_EXPIRIES":
 			return "1h", true
-		case "OXBIN_DEFAULT_EXPIRY":
+		case "FAINTLY_DEFAULT_EXPIRY":
 			return "24h", true
 		default:
 			return "", false
 		}
 	})
-	if err == nil || !strings.Contains(err.Error(), "OXBIN_DEFAULT_EXPIRY") {
+	if err == nil || !strings.Contains(err.Error(), "FAINTLY_DEFAULT_EXPIRY") {
 		t.Fatalf("Load() error = %v, want default-expiry error", err)
 	}
 }

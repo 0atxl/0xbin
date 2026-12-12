@@ -1,13 +1,13 @@
-# 0xbin
+# Faintly
 
-0xbin is an ephemeral paste service with memorable links, automatic expiry,
-and optional client-side encryption. It is intended for hosted use and simple
-self-hosting from the same codebase.
+Share text, code or logs through a temporary three-word link. No account required.
 
-The product requirements and architecture are defined in [spec.md](spec.md)
-and [docs/](docs/). The root [AGENTS.md](AGENTS.md) contains repository
-instructions. Maintainer-only planning notes may exist locally under the
-ignored `agent_docs/` directory.
+- **New paste** opens the editor at `/app` on the hosted service. Self-hosted instances open the editor directly at `/`. Use **?** for a short walkthrough.
+- Choose **1h**, **1d** (default), **3d** or **Once**. Once requires an explicit reveal and expires unopened after three days.
+- Unlisted pastes are readable by anyone with the link. Use the lock to encrypt sensitive text in your browser. Share the complete link including the key after `#`.
+- Choose **Markdown** in the language menu for a rendered preview. Switch views with Ctrl+Shift+V or use the draggable split on wide screens. Shared Markdown opens rendered. Copy and download preserve the source. HTML and remote images stay inactive.
+- **Create** copies the link and opens the viewer. A view-once link is consumed even if the key turns out to be wrong.
+- **Faintly Live** (LiveBin) lets people edit together for up to 24 hours. The server can read room text even with a room password.
 
 ## Development
 
@@ -29,45 +29,38 @@ make test-e2e
 make build
 ```
 
-## Included behavior
+### Contributing
 
-The MVP paste flow, embedded React frontend, self-hosted container packaging,
-and optional LiveBin feature are included in the repository. The
-supported product behaviour is defined in [spec.md](spec.md) and
-[docs/PRD.md](docs/PRD.md).
+Keep changes focused and cover changed behavior with tests. Browser checks need
+Chromium. Use synthetic examples and keep real paste contents and keys out of
+logs, fixtures and screenshots. See [security reporting](SECURITY.md),
+[product requirements](docs/PRD.md), [architecture](spec.md),
+[HTTP API](docs/openapi.yaml) and [LiveBin protocol](docs/live-sharing-websocket.md).
 
-## Command-line client
+The MIT-licensed word lists were independently curated from common English
+words, inspired by [LocalSend](https://github.com/localsend) aliases without
+copying its vocabulary. Review changes carefully. Tests verify 128 adjectives,
+128 nouns and 2,097,152 unique adjective-adjective-noun paths.
 
-The separate Rust [`0xbin-cli`](https://github.com/0atxl/0xbin-cli) project is
-a client for this service. It uses `https://0xbin.app` by default and can also
-target a self-hosted instance.
+## Clients
 
-Install it with Cargo:
-
-```text
-cargo install zeroxbin-cli
-```
-
-On Arch Linux, install the AUR package with an AUR helper:
-
-```text
-yay -S 0xbin-cli
-# or: paru -S 0xbin-cli
-```
-
-The package is in the AUR, not an official Arch repository, so
-`pacman -S 0xbin-cli` is not available. See the
-[CLI release page](https://github.com/0atxl/0xbin-cli/releases) for release
-archives and checksums.
+The [Faintly CLI](https://github.com/0atxl/faintly-cli) shares text from a
+terminal. The [Faintly MCP server](https://github.com/0atxl/faintly-mcp)
+exposes the same create, get and consume operations over stdio. Both default
+to `https://faintly.cv` and support self-hosting through `FAINTLY_URL`.
+See the client repositories for installation instructions and published versions.
 
 ## Self-hosting
 
-0xbin runs as one container and stores its SQLite database in `/data`. Set the
-public URL before starting so copied links use the correct host.
+Faintly runs as one container and stores its SQLite database in `/data`. Set the
+public URL before starting so copied links use the correct host. Leave
+`FAINTLY_HOSTED=false` for self-hosting. The official deployment enables that
+flag for its introduction and operator policies. The browser calls its own
+origin, and hostname changes never switch modes.
 
 ```text
 cp .env.example .env
-# Edit OXBIN_BASE_URL in .env for your public HTTPS URL.
+# Edit FAINTLY_BASE_URL in .env for your public HTTPS URL.
 docker compose up --build -d
 ```
 
@@ -78,28 +71,28 @@ curl --fail http://127.0.0.1:8080/health/live
 curl --fail http://127.0.0.1:8080/health/ready
 ```
 
-The named `0xbin-data` volume persists pastes and durable live-room state
+The named `faintly-data` volume persists pastes and durable live-room state
 through container recreation. Durable live state includes room documents,
 expiry, lock state, and the hash of the creator capability. Active
 participants, cursors, reconnect timers, and ordinary password-access sessions
 remain process-local and are rebuilt or renewed after restart. For a bind mount
 instead, replace the Compose volume with a host directory that is writable by
-the container's non-root user. Run only one 0xbin container per SQLite data
+the container's non-root user. Run only one Faintly container per SQLite data
 directory; live rooms do not support multi-instance coordination.
 
-Set `OXBIN_LIVE_ENABLED=false` before startup when the installation should
+Set `FAINTLY_LIVE_ENABLED=false` before startup when the installation should
 serve only ordinary pastes. This omits the live routes, hub, and frontend entry
 point rather than running an unused collaboration service.
 
-Set `OXBIN_CREATION_ENABLED=false` and recreate the container to stop new paste
+Set `FAINTLY_CREATION_ENABLED=false` and recreate the container to stop new paste
 and live-room creation during an incident. Existing paste reads, burn consumes,
 and live sessions remain available. Configuration changes in `.env` take effect
 after `docker compose up -d` recreates the container.
 
 Compose publishes port 8080 on host loopback by default. Set
-`OXBIN_HOST_BIND=0.0.0.0` only when the container should accept direct LAN or
+`FAINTLY_HOST_BIND=0.0.0.0` only when the container should accept direct LAN or
 public-host connections. When a reverse proxy connects through Docker, set
-`OXBIN_TRUSTED_PROXIES` to that exact bridge gateway CIDR so rate limits use the
+`FAINTLY_TRUSTED_PROXIES` to that exact bridge gateway CIDR so rate limits use the
 forwarded client address. Leave it empty for direct access.
 
 ### Reverse proxying live rooms
@@ -120,94 +113,21 @@ content-hashed JavaScript and CSS assets that may safely use a long immutable
 cache lifetime. Deploy the binary and its embedded frontend together so a
 reload cannot combine a new shell with an old, incompatible bundle.
 
-### Public deployment: Cloudflare Tunnel and rate limiting
+### Moving an earlier installation to Faintly
 
-The current public deployment uses one host with this path:
-
-```text
-Browser
-  -> Cloudflare edge (TLS, WAF/DDoS controls, optional rate limiting)
-  -> cloudflared outbound tunnel
-  -> Docker host loopback :8080
-  -> 0xbin-0xbin-1 (0xbin :8080)
-```
-
-The application container is published only on `127.0.0.1:8080`; Tailscale
-is used for administration rather than public application ingress. Cloudflare
-Tunnel is outbound-only, so the laptop does not need a public inbound port.
-The hosted container should use `OXBIN_BASE_URL=https://0xbin.app` and
-`OXBIN_TRUSTED_PROXIES=172.18.0.1/32`, the verified Docker gateway through which
-the host's `cloudflared` process reaches the container. Do not broaden that
-value to arbitrary networks. Keep the tunnel token outside the repository.
-
-Cloudflare rate limiting is an edge safety layer; the application's own
-bounded rate limits remain enabled because Cloudflare rules do not replace
-per-message WebSocket limits and distributed clients can still use multiple
-IP addresses. Configure rules in Cloudflare under **Security rules → Create
-rule → Rate limiting rules**. Start each rule in **Log** mode, compare it with
-normal traffic, then change it to **Block** after false positives are ruled
-out. Available matching fields and counting characteristics vary by Cloudflare
-plan, so use method matching when available and otherwise scope the path
-carefully.
-
-Recommended hosted starting points:
-
-| Traffic | Match | Counter | Starting threshold |
-| --- | --- | --- | --- |
-| Paste creation | `POST /api/v1/pastes` | IP | 20 requests / 10 minutes |
-| Live room creation | `POST /api/v1/live` | IP | 10 requests / hour |
-| Live password unlock | `POST /api/v1/live/*/unlock` | IP | 15 requests / 15 minutes |
-| Burn consumption | `POST /api/v1/pastes/*/consume` | IP | 30 requests / 10 minutes |
-
-Keep `/health/live`, `/health/ready`, static assets, and ordinary paste reads
-out of the initial strict rules. Do not apply a low per-IP rule to the live
-WebSocket upgrade path: a dorm or campus NAT can put many legitimate viewers
-behind one public IP, and Cloudflare counts the HTTP upgrade rather than the
-ongoing WebSocket messages. If connection abuse appears, add a generous,
-separately monitored handshake rule and continue relying on the application's
-room, connection, and message bounds.
-
-After deployment changes, verify both layers: `https://0xbin.app/health/live`
-must remain reachable, application `429` responses must retain `Retry-After`,
-and Cloudflare Security Events should show only the intended API rules being
-triggered. Cloudflare's [rate limiting rules documentation](https://developers.cloudflare.com/waf/rate-limiting-rules/),
-[dashboard guide](https://developers.cloudflare.com/waf/rate-limiting-rules/create-zone-dashboard/),
-[Tunnel documentation](https://developers.cloudflare.com/tunnel/), and
-[HTTP header guidance](https://developers.cloudflare.com/fundamentals/reference/http-headers/)
-are the operational references.
-
-#### Logs and observability
-
-There is no single network log on the laptop. The current sources are:
-
-| Layer | Where to inspect | What it contains |
-| --- | --- | --- |
-| 0xbin application | `docker logs 0xbin-0xbin-1` | Startup/shutdown errors and expiry-cleanup counts; no per-request access log currently |
-| Cloudflare edge | Security/Events and Security Analytics in the Cloudflare dashboard | Requests flagged or acted on by Cloudflare, plus aggregate traffic analysis |
-| Detailed Cloudflare requests | Instant Logs or a configured Logpush destination, if available on the plan | Request metadata for correlating edge traffic and origin behaviour |
-| Tunnel transport | `sudo journalctl -u cloudflared.service` | Tunnel connection, reconnect, and transport diagnostics; not a normal HTTP access log |
-| Tailscale administration | `sudo journalctl -u tailscaled.service` | Tailscale control/data-plane diagnostics, not public 0xbin traffic |
-
-Cloudflare Security Events shows traffic that a security product flagged or
-acted on; it is not a complete request log. Use Security Analytics for broader
-traffic summaries and Instant Logs/Logpush for detailed request metadata when
-the account plan supports them. Do not enable request-body logging for 0xbin:
-paste bodies, encryption keys in URL fragments, passwords, room cookies, and
-raw live change payloads must stay out of logs. [Cloudflare Logs](https://developers.cloudflare.com/logs/)
-and [Security Events](https://developers.cloudflare.com/waf/analytics/security-events/)
-describe those distinctions.
-
-For the anonymous default, do not enable persistent request-level application
-logging. Keep only aggregate counts, latency buckets, cleanup results, health,
-and security/error categories. If request-level visibility is temporarily
-needed during an incident, use a short-lived redacted access mode that records
-only the route template, method, status, duration, response bytes, client-IP
-class, and `X-Request-Id`; never log the full URL, query string, paste body, or
-WebSocket frames. Keep the application rate limiter and Cloudflare `CF-Ray`/
-request identifiers available for manual correlation, then disable the mode
-and remove the temporary logs. The current Docker `json-file` logging driver
-has no size-rotation options configured, so configure bounded rotation before
-enabling any high-volume access logs.
+1. Recreate your configuration from `.env.example` using the `FAINTLY_` prefix.
+   Transfer all limits, proxy settings and switches. Update CLI scripts and MCP
+   clients to set `FAINTLY_URL` before uploading to a private server.
+2. Stop new creation and let Live rooms expire. Browser identities, cookies
+   and creator capabilities change with this release. Back up the old volume
+   and stop the old service before taking a final SQLite backup.
+3. Use SQLite's `.backup` on the previous database to create `faintly.db` in
+   a fresh data directory. Verify `PRAGMA integrity_check` returns `ok` and
+   mount that directory at `/data` with write access for the container user.
+   A new Compose project creates a new volume by default. Check the mount
+   before startup to avoid accidentally serving an empty database.
+4. Verify an existing paste and a new link before accepting traffic. Retain
+   the old deployment and backup until verification is complete.
 
 ### Upgrade and restart
 
@@ -220,12 +140,6 @@ Database migrations run automatically at startup. Keep the volume mounted;
 without it, all pastes and durable live-room state disappear when the container
 is removed.
 
-The current live identity/authority schema was revised in place before its
-first public release. A database created by an earlier development build of
-LiveBin is not an upgrade source: stop the service and create a fresh local
-database instead. This exception applies only to the unreleased development
-baseline; published migrations must never be rewritten.
-
 On an ordinary restart, live documents, expiry, creator authority, and room
 lock state survive. Presence and cursors disappear until browsers reconnect.
 A normal browser profile reuses its room-scoped participant identity and last
@@ -237,7 +151,7 @@ authority, and neither has a recovery flow.
 
 ## SQLite
 
-0xbin uses the pure-Go `modernc.org/sqlite` driver, so local and container
+Faintly uses the pure-Go `modernc.org/sqlite` driver, so local and container
 builds do not require CGo. The embedded schema uses SQLite `STRICT` tables,
 which require SQLite 3.37 or newer. Atomic consume operations use SQLite
 `RETURNING`, available since SQLite 3.35. The bundled driver must therefore
@@ -245,4 +159,4 @@ provide SQLite 3.37 or newer.
 
 ## Licence
 
-0xbin is released under the [MIT License](LICENSE).
+Faintly is released under the [MIT License](LICENSE).

@@ -8,7 +8,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/0atxl/0xbin/internal/live"
+	"github.com/0atxl/faintly/internal/live"
 )
 
 // liveSessionStore owns the bounded process-local password access sessions.

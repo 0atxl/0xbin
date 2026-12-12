@@ -3,9 +3,9 @@ import { hostedPagePaths, type HostedPage } from "./hosted";
 
 const contactEmail = "hello@atulk.me";
 const contactHref = `mailto:${contactEmail}`;
-const githubURL = "https://github.com/0atxl/0xbin";
+const githubURL = "https://github.com/0atxl/faintly";
 const cloudflarePrivacyURL = "https://www.cloudflare.com/privacypolicy/";
-const lastUpdated = "8 August 2026";
+const lastUpdated = "12 December 2026";
 
 type Navigate = (path: string) => void;
 
@@ -66,7 +66,7 @@ export function HostedMenu({
 
   return (
     <details className="site-menu" ref={detailsRef}>
-      <summary aria-label="Site menu" title="About and policies">
+      <summary aria-label="Site menu" data-tip="About and policies">
         <MenuIcon />
       </summary>
       <nav aria-label="About and policies">
@@ -117,7 +117,7 @@ function PageHeader({
 }) {
   return (
     <header className="policy-heading">
-      <p className="policy-kicker">0xbin</p>
+      <p className="policy-kicker">Faintly</p>
       <h1>{title}</h1>
       <p>{summary}</p>
       {dated ? <p className="policy-date">Last updated {lastUpdated}</p> : null}
@@ -135,7 +135,7 @@ function AboutPage() {
       <section>
         <h2>Temporary by design</h2>
         <p>
-          0xbin shares text, code, logs, and configuration without accounts or
+          Faintly shares text, code, logs, and configuration without accounts or
           permanent publishing. Every paste expires after one hour, one day, or
           three days. A View-once paste is destroyed after one deliberate reveal
           and expires unopened after three days.
@@ -161,17 +161,17 @@ function AboutPage() {
       <section>
         <h2>Open and self-hostable</h2>
         <p>
-          0xbin is open-source software built as one Go service with an embedded
-          web interface and SQLite storage. You can inspect the implementation
-          or run your own instance from the{" "}
+          Faintly is open-source software built as one Go service with an
+          embedded web interface and SQLite storage. You can inspect the
+          implementation or run your own instance from the{" "}
           <a href={githubURL}>public GitHub repository</a>.
         </p>
       </section>
       <section>
         <h2>Who made this</h2>
         <p>
-          0xbin is an independent open-source project created and maintained by
-          Atul. It was made to work equally well as a public utility and a
+          Faintly is an independent open-source project created and maintained
+          by Atul. It was made to work equally well as a public utility and a
           self-hosted tool, with its product decisions, implementation, tests,
           and deployment files developed in public.
         </p>
@@ -194,21 +194,21 @@ function TermsPage() {
     <>
       <PageHeader
         title="Terms & conditions"
-        summary="The terms, acceptable-use rules, and security guidance for the hosted service at 0xbin.app."
+        summary="The terms, acceptable-use rules, and security guidance for the hosted service at faintly.cv."
         dated
       />
       <section>
         <h2>Using the service</h2>
         <p>
-          By using 0xbin.app, you agree to these terms and acceptable-use rules.
-          If you do not agree, do not use the hosted service. You are
+          By using faintly.cv, you agree to these terms and acceptable-use
+          rules. If you do not agree, do not use the hosted service. You are
           responsible for the content you submit and must have the right to
           share it.
         </p>
       </section>
       <section>
         <h2>Acceptable use</h2>
-        <p>You must not use 0xbin to:</p>
+        <p>You must not use Faintly to:</p>
         <ul>
           <li>publish or facilitate unlawful content or activity;</li>
           <li>
@@ -249,10 +249,10 @@ function TermsPage() {
       <section>
         <h2>Temporary storage</h2>
         <p>
-          0xbin is not a backup or permanent publishing service. Pastes expire,
-          View-once pastes can disappear after one deliberate reveal, and
-          content may be removed earlier for operational, security, abuse, or
-          legal reasons. Keep your own copy of anything you need to retain.
+          Faintly is not a backup or permanent publishing service. Pastes
+          expire, View-once pastes can disappear after one deliberate reveal,
+          and content may be removed earlier for operational, security, abuse,
+          or legal reasons. Keep your own copy of anything you need to retain.
         </p>
       </section>
       <section>
@@ -270,14 +270,14 @@ function TermsPage() {
           An unencrypted paste is unlisted, not private. Three-word links are
           not access control. Optional client-side encryption protects content
           only when the key is kept confidential and the receiving browser
-          obtains trustworthy 0xbin code. A compromised frontend could still
+          obtains trustworthy Faintly code. A compromised frontend could still
           capture plaintext or keys.
         </p>
         <p>
-          LiveBin rooms are server-readable plaintext collaboration rooms. Their
-          optional shared password controls entry but does not encrypt room
-          content from the service. Participant presence is temporary and used
-          only while the room is active.
+          Faintly Live rooms are server-readable plaintext collaboration rooms.
+          Their optional shared password controls entry but does not encrypt
+          room content from the service. Participant presence is temporary and
+          used only while the room is active.
         </p>
       </section>
       <section>
@@ -322,13 +322,13 @@ function PrivacyPage() {
     <>
       <PageHeader
         title="Privacy & reports"
-        summary="How the hosted service at 0xbin.app handles information and reports of misuse."
+        summary="How the hosted service at faintly.cv handles information and reports of misuse."
         dated
       />
       <section>
         <h2>Scope</h2>
         <p>
-          This policy applies to the public service at 0xbin.app. Independent
+          This policy applies to the public service at faintly.cv. Independent
           self-hosted installations are operated by their respective owners and
           have their own data practices.
         </p>
@@ -336,11 +336,11 @@ function PrivacyPage() {
       <section>
         <h2>Paste data</h2>
         <p>
-          For an unencrypted paste, 0xbin stores its text and optional title and
-          language until expiry. Unencrypted pastes are unlisted, not private.
-          For an encrypted paste, your browser encrypts the content and metadata
-          before upload; the server stores the resulting ciphertext and does not
-          receive the fragment key.
+          For an unencrypted paste, Faintly stores its text and optional title
+          and language until expiry. Unencrypted pastes are unlisted, not
+          private. For an encrypted paste, your browser encrypts the content and
+          metadata before upload; the server stores the resulting ciphertext and
+          does not receive the fragment key.
         </p>
         <p>
           Paste reads stop working as soon as their server-enforced expiry is
@@ -352,7 +352,7 @@ function PrivacyPage() {
       <section>
         <h2>Live room data</h2>
         <p>
-          LiveBin rooms are collaborative plaintext rooms. The service
+          Faintly Live rooms are collaborative plaintext rooms. The service
           transiently processes and stores their unencrypted text, tab details,
           and optional password verifier to provide the room until expiry. Live
           rooms are not protected by the paste encryption feature.
@@ -370,7 +370,7 @@ function PrivacyPage() {
         <p>
           Requests pass through Cloudflare, which processes connection details
           such as IP addresses and traffic metadata under its{" "}
-          <a href={cloudflarePrivacyURL}>privacy policy</a>. 0xbin temporarily
+          <a href={cloudflarePrivacyURL}>privacy policy</a>. Faintly temporarily
           uses a resolved network address in memory to enforce rate limits and
           detect repeated missing-link requests. Inactive limiter entries are
           removed after approximately two hours. The application does not
@@ -381,21 +381,22 @@ function PrivacyPage() {
       <section>
         <h2>Browser storage and analytics</h2>
         <p>
-          0xbin stores your light or dark theme preference in local browser
-          storage. For each LiveBin room, it also stores a random room-scoped
-          participant credential and the last authoritative nickname so normal
-          tabs, reloads, and reopenings represent one participant. Different
-          rooms cannot use that credential to correlate participants. Clearing
-          site data creates a new participant identity.
+          Faintly stores your theme, Markdown view preference and guide
+          dismissal in local browser storage. For each Faintly Live room, it
+          also stores a random room-scoped participant credential and the last
+          authoritative nickname so normal tabs, reloads, and reopenings
+          represent one participant. Different rooms cannot use that credential
+          to correlate participants. Clearing site data creates a new
+          participant identity.
         </p>
         <p>
-          LiveBin room access and creator authority use room-scoped HttpOnly
-          cookies. The creator cookie is not a recoverable account: clearing it
-          loses creator authority. 0xbin does not store paste bodies, live-room
-          text, passwords, or encryption keys in persistent script-visible
-          browser storage. The hosted interface currently uses no advertising,
-          third-party analytics, tracking cookies, or third-party executable
-          scripts.
+          Faintly Live room access and creator authority use room-scoped
+          HttpOnly cookies. The creator cookie is not a recoverable account:
+          clearing it loses creator authority. Faintly does not store paste
+          bodies, live-room text, passwords, or encryption keys in persistent
+          script-visible browser storage. The hosted interface currently uses no
+          advertising, third-party analytics, tracking cookies, or third-party
+          executable scripts.
         </p>
       </section>
       <section>
@@ -423,7 +424,7 @@ function PrivacyPage() {
           Email <a href={contactHref}>{contactEmail}</a> with:
         </p>
         <ul>
-          <li>the complete 0xbin paste URL without an encryption key;</li>
+          <li>the complete Faintly paste URL without an encryption key;</li>
           <li>the type of abuse or right affected;</li>
           <li>enough context to evaluate the report; and</li>
           <li>a reliable way to contact you if clarification is required.</li>

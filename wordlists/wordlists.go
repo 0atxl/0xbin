@@ -1,4 +1,4 @@
-// Package wordlists embeds 0xbin's reviewed slug vocabulary.
+// Package wordlists embeds Faintly's reviewed slug vocabulary.
 package wordlists
 
 import (

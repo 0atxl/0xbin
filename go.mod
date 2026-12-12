@@ -1,4 +1,4 @@
-module github.com/0atxl/0xbin
+module github.com/0atxl/faintly
 
 go 1.26
 

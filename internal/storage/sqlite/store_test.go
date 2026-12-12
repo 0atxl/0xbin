@@ -11,9 +11,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/0atxl/0xbin/db/migrations"
-	"github.com/0atxl/0xbin/internal/live"
-	"github.com/0atxl/0xbin/internal/paste"
+	"github.com/0atxl/faintly/db/migrations"
+	"github.com/0atxl/faintly/internal/live"
+	"github.com/0atxl/faintly/internal/paste"
 )
 
 func TestOpenMigratesAndReopens(t *testing.T) {
@@ -48,7 +48,7 @@ func TestOpenMigratesExistingPasteDatabaseWithoutDataLoss(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
 	dir := t.TempDir()
-	db, err := sql.Open("sqlite", filepath.Join(dir, "0xbin.db"))
+	db, err := sql.Open("sqlite", filepath.Join(dir, "faintly.db"))
 	if err != nil {
 		t.Fatal(err)
 	}

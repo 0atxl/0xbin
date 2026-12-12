@@ -1,10 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-  <path
-    d="M7 8h18M12 8V5.5h8V8M9.5 8l1.2 17.5h10.6L22.5 8M13.5 13l5 7M18.5 13l-5 7"
-    fill="none"
-    stroke="#d99955"
-    stroke-width="1.8"
-    stroke-linecap="round"
-    stroke-linejoin="round"
-  />
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="#74172f">
+  <style>
+    @media (prefers-color-scheme: dark) {
+      svg { fill: #e2aebb; }
+    }
+  </style>
+  <path d="M2 28 8 9Q9 5 14 5H20L18 11H13.5L12.5 14.5H23Q21 20 15 20H11L10.6 21Q9 27 2 28Z"/>
+  <path d="M22 5h4l-2 6h-4Z" opacity=".68"/>
+  <path d="M28 5h3l-2 6h-3Z" opacity=".4"/>
 </svg>

@@ -152,7 +152,9 @@ export async function getLiveRoom(
     {
       credentials: "same-origin",
       cache: "no-store",
-      ...(clientID ? { headers: { "X-0xbin-Live-Client-ID": clientID } } : {}),
+      ...(clientID
+        ? { headers: { "X-Faintly-Live-Client-ID": clientID } }
+        : {}),
       ...(signal ? { signal } : {}),
     },
   );

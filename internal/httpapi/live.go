@@ -17,10 +17,10 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/0atxl/0xbin/internal/config"
-	"github.com/0atxl/0xbin/internal/live"
-	"github.com/0atxl/0xbin/internal/livecollab"
-	"github.com/0atxl/0xbin/internal/ratelimit"
+	"github.com/0atxl/faintly/internal/config"
+	"github.com/0atxl/faintly/internal/live"
+	"github.com/0atxl/faintly/internal/livecollab"
+	"github.com/0atxl/faintly/internal/ratelimit"
 	"github.com/coder/websocket"
 	"golang.org/x/crypto/argon2"
 )
@@ -53,8 +53,8 @@ type liveAPI struct {
 }
 
 const (
-	liveSessionCookie       = "oxbin_live_session"
-	liveCreatorCookie       = "oxbin_live_creator"
+	liveSessionCookie       = "faintly_live_session"
+	liveCreatorCookie       = "faintly_live_creator"
 	liveSessionLifetime     = 15 * time.Minute
 	livePasswordMaxBytes    = 256
 	livePasswordSaltBytes   = 16
@@ -258,7 +258,7 @@ func (api *liveAPI) bootstrap(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	now := time.Now().UTC()
-	clientID := r.Header.Get("X-0xbin-Live-Client-ID")
+	clientID := r.Header.Get("X-Faintly-Live-Client-ID")
 	var (
 		snapshot   live.RoomSnapshot
 		operations []live.OperationRecord

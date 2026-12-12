@@ -15,37 +15,17 @@ import {
 } from "@codemirror/view";
 import { closeBrackets, closeBracketsKeymap } from "@codemirror/autocomplete";
 import {
-  HighlightStyle,
   indentOnInput,
   indentUnit,
   syntaxHighlighting,
 } from "@codemirror/language";
-import { tags } from "@lezer/highlight";
+import { editorHighlightStyle } from "./highlight";
 import {
   editorIndentColumns,
   languages,
   loadEditorLanguage,
 } from "./languages";
 import { editorHistoryExtensions } from "./editor-history";
-
-const editorHighlightStyle = HighlightStyle.define([
-  {
-    tag: [tags.keyword, tags.definitionKeyword, tags.operatorKeyword],
-    color: "var(--syntax-keyword)",
-    fontWeight: "600",
-  },
-  {
-    tag: [tags.function(tags.variableName), tags.labelName],
-    color: "var(--syntax-function)",
-  },
-  {
-    tag: [tags.string, tags.special(tags.string)],
-    color: "var(--syntax-string)",
-  },
-  { tag: [tags.number, tags.bool, tags.null], color: "var(--syntax-number)" },
-  { tag: [tags.typeName, tags.className], color: "var(--syntax-type)" },
-  { tag: tags.comment, color: "var(--syntax-comment)", fontStyle: "italic" },
-]);
 
 export function LanguageMenu({
   value,
@@ -236,6 +216,15 @@ export function CodeEditor({
       return;
     }
   }, []);
+
+  useEffect(() => {
+    const editor = view.current;
+    if (editor && !editor.state.doc.length && value) {
+      editor.dispatch({
+        changes: { from: 0, to: editor.state.doc.length, insert: value },
+      });
+    }
+  }, [value]);
 
   useEffect(() => {
     let active = true;

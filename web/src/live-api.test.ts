@@ -12,24 +12,24 @@ import {
 
 describe("live API client", () => {
   it("keeps live API URLs fragment-free and in the live namespace", () => {
-    expect(liveAPIURL("https://0xbin.app/#secret", "/api/v1/live")).toBe(
-      "https://0xbin.app/api/v1/live",
+    expect(liveAPIURL("https://faintly.cv/#secret", "/api/v1/live")).toBe(
+      "https://faintly.cv/api/v1/live",
     );
-    expect(() => liveAPIURL("https://0xbin.app", "/api/v1/pastes")).toThrow(
+    expect(() => liveAPIURL("https://faintly.cv", "/api/v1/pastes")).toThrow(
       "live API paths",
     );
   });
 
   it("builds same-origin WebSocket URLs without query or fragment data", () => {
     expect(
-      liveWebSocketURL("https://0xbin.app/#secret", "quiet bright otter"),
-    ).toBe("wss://0xbin.app/api/v1/live/quiet%20bright%20otter/ws");
+      liveWebSocketURL("https://faintly.cv/#secret", "quiet bright otter"),
+    ).toBe("wss://faintly.cv/api/v1/live/quiet%20bright%20otter/ws");
   });
 
   it("sends the password only in the room-create request body", async () => {
     const request = vi.fn().mockResolvedValue({
       slug: "quietbrightotter",
-      url: "https://0xbin.app/live/quietbrightotter",
+      url: "https://faintly.cv/live/quietbrightotter",
       expires_at: "2026-08-06T12:00:00Z",
       password_required: true,
     });
@@ -42,7 +42,7 @@ describe("live API client", () => {
     );
     expect(created).toEqual({
       slug: "quietbrightotter",
-      url: "https://0xbin.app/live/quietbrightotter",
+      url: "https://faintly.cv/live/quietbrightotter",
       expiresAt: "2026-08-06T12:00:00Z",
       passwordRequired: true,
     });
@@ -97,7 +97,7 @@ describe("live API client", () => {
       "/api/v1/live/quietbrightotter",
       expect.objectContaining({
         signal: controller.signal,
-        headers: { "X-0xbin-Live-Client-ID": "reconcile-client" },
+        headers: { "X-Faintly-Live-Client-ID": "reconcile-client" },
       }),
     );
   });
@@ -223,7 +223,7 @@ describe("live API client", () => {
         { status: 401, headers: { "Content-Type": "application/json" } },
       ),
     );
-    const api = createLiveAPI(fetcher, "https://0xbin.app");
+    const api = createLiveAPI(fetcher, "https://faintly.cv");
     await expect(api.request("/api/v1/live/quietbrightotter")).rejects.toEqual(
       expect.objectContaining<Partial<LiveAPIError>>({
         name: "LiveAPIError",

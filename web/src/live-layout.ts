@@ -14,7 +14,7 @@ export function isLiveLayoutPreset(value: unknown): value is LiveLayoutPreset {
 }
 
 type LayoutPreference = { followCreator: boolean; preset: LiveLayoutPreset };
-const storageKey = (slug: string) => `0xbin.live.layout.v1:${slug}`;
+const storageKey = (slug: string) => `faintly.live.layout.v1:${slug}`;
 
 export function readLiveLayoutPreference(
   slug: string,

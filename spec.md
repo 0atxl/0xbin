@@ -1,7 +1,7 @@
-# 0xbin Product Specification
+# Faintly Product Specification
 
 **Status:** Living specification  
-**Domain:** `0xbin.app`  
+**Domain:** `faintly.cv`\
 **Product model:** Public hosted service and open-source self-hosted software  
 This file defines the settled product and architecture boundaries. Product
 requirements live in `docs/PRD.md`; repository instructions live in
@@ -10,11 +10,11 @@ ignored `agent_docs/` directory is available.
 
 ## 1. Product
 
-0xbin is an ephemeral paste service for sharing text, code, logs, and configuration. Anyone may use the hosted instance at `0xbin.app`; the same application is open source and self-hostable.
+Faintly is an ephemeral paste service for sharing text, code, logs, and configuration. Anyone may use the hosted instance at `faintly.cv`; the same application is open source and self-hostable.
 
 Accurate public description:
 
-> 0xbin is an ephemeral paste service with memorable links, automatic expiry, and optional client-side encryption.
+> Faintly is an ephemeral paste service with memorable links, automatic expiry, and optional client-side encryption.
 
 Do not describe the entire service as zero-knowledge or private. Those properties apply only to encrypted paste contents.
 
@@ -22,7 +22,7 @@ Do not describe the entire service as zero-knowledge or private. Those propertie
 
 | Topic | Decision |
 |---|---|
-| Name and domain | 0xbin at `0xbin.app` |
+| Name and domain | Faintly at `faintly.cv` |
 | Distribution | Hosted service plus self-hosting from the same codebase |
 | Default paste mode | Unencrypted |
 | Encrypted mode | Optional toggle near the Generate action |
@@ -46,13 +46,13 @@ Do not describe the entire service as zero-knowledge or private. Those propertie
 Canonical plaintext URL:
 
 ```text
-https://0xbin.app/radiantcolorfulpomeranian
+https://faintly.cv/radiantcolorfulpomeranian
 ```
 
 Canonical encrypted sharing URL:
 
 ```text
-https://0xbin.app/radiantcolorfulpomeranian#<base64url-key>
+https://faintly.cv/radiantcolorfulpomeranian#<base64url-key>
 ```
 
 The fragment is part of the browser-visible sharing URL but is not included in the HTTP request. The server receives only `/radiantcolorfulpomeranian`.
@@ -232,13 +232,23 @@ Do not introduce a storage abstraction or PostgreSQL implementation until a seco
 
 Before public launch, provide an abuse contact, administrative paste deletion, emergency creation shutdown, storage/bandwidth alerts, and a basic acceptable-use and privacy policy.
 
-The hosted `0xbin.app` shell exposes permanent Who & why, Terms & conditions,
+The hosted `faintly.cv` shell exposes permanent Who & why, Terms & conditions,
 and Privacy & reports pages through an accessible bottom-left menu. Together
 they cover maintainer information, privacy, acceptable use, service terms,
 security, and abuse reporting. These operator-specific destinations are enabled
-from the configured hosted origin and remain absent from self-hosted navigation.
+only by setting `FAINTLY_HOSTED=true` and remain absent from self-hosted navigation.
 
 ## 8. Frontend Behaviour
+
+The web interface uses Faintly and Faintly Live branding. The hosted origin
+is faintly.cv. Hostnames never select hosted mode. Hosted `/` introduces the service and `/app` creates a paste.
+Self-hosted `/` opens the editor. Shared links go directly to their existing
+destinations. Only the introduction loads the animated ASCII scene.
+
+Markdown is opt-in via the `markdown` language in pastes and Live. Store and
+share the original text. Render a browser-local preview from text and safe
+elements only. Never interpret embedded HTML or fetch external media. Live
+view choices belong to each participant and are outside the wire protocol.
 
 The MVP frontend behaviour is defined here and in the PRD. Local design notes
 may refine implementation detail without changing the security and lifecycle
@@ -406,7 +416,7 @@ Deferred:
 - File/image upload
 - PostgreSQL, Redis, multiple application instances
 - CLI or MCP protocol changes; the companion CLI is maintained in the separate
-  [`0xbin-cli`](https://github.com/0atxl/0xbin-cli) repository
+  [`faintly-cli`](https://github.com/0atxl/faintly-cli) repository
 - Automatic language detection if it delays the core flow
 - Custom virtual-scroll implementation
 

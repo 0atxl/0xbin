@@ -4,7 +4,7 @@ import (
 	"errors"
 	"time"
 
-	"github.com/0atxl/0xbin/internal/livecollab"
+	"github.com/0atxl/faintly/internal/livecollab"
 )
 
 const (

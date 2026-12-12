@@ -1,4 +1,4 @@
-// Package sqlite provides 0xbin's SQLite foundation.
+// Package sqlite provides Faintly's SQLite foundation.
 package sqlite
 
 import (
@@ -14,8 +14,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/0atxl/0xbin/db/migrations"
-	"github.com/0atxl/0xbin/internal/paste"
+	"github.com/0atxl/faintly/db/migrations"
+	"github.com/0atxl/faintly/internal/paste"
 	sqliteDriver "modernc.org/sqlite"
 	sqlite3 "modernc.org/sqlite/lib"
 )
@@ -31,7 +31,7 @@ func Open(ctx context.Context, dataDir string) (*Store, error) {
 	if err := os.MkdirAll(dataDir, 0o750); err != nil {
 		return nil, fmt.Errorf("create data directory: %w", err)
 	}
-	db, err := sql.Open("sqlite", filepath.Join(dataDir, "0xbin.db"))
+	db, err := sql.Open("sqlite", filepath.Join(dataDir, "faintly.db"))
 	if err != nil {
 		return nil, fmt.Errorf("open database: %w", err)
 	}

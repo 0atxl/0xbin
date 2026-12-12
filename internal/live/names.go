@@ -7,7 +7,7 @@ import (
 	"math/big"
 	"strings"
 
-	"github.com/0atxl/0xbin/wordlists"
+	"github.com/0atxl/faintly/wordlists"
 )
 
 const nameGenerationAttempts = 8

@@ -1,0 +1,136 @@
+.md-controls {
+  display: flex;
+  flex: none;
+  gap: 2px;
+  border-radius: 7px;
+  background: var(--surface);
+  padding: 2px;
+}
+.md-controls .icon-button {
+  width: 30px;
+  height: 26px;
+}
+.md-controls button[aria-pressed="true"] {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+.md-controls svg {
+  width: 16px;
+  height: 16px;
+}
+.md-space {
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  overflow: hidden;
+}
+.md-preview > :first-child {
+  display: none;
+}
+.md-divider {
+  cursor: col-resize;
+  touch-action: none;
+  display: grid;
+  place-items: center;
+  outline-offset: -2px;
+  background: linear-gradient(var(--border-subtle), var(--border-subtle))
+    center/1px 100% no-repeat;
+}
+.md-divider::before {
+  content: "";
+  width: 3px;
+  height: 36px;
+  border-radius: 3px;
+  background: var(--text-muted);
+}
+.md-divider:is(:focus-visible, :hover, :active)::before {
+  background: var(--accent);
+}
+.live-editor-pane > .md-space {
+  flex: 1;
+  height: auto;
+}
+.live-room-language-control .md-controls {
+  margin-right: 8px;
+}
+.live-pane-heading .md-controls button {
+  width: 23px;
+}
+@media (max-width: 720px) {
+  .metadata-bar:has(.md-controls) {
+    gap: 5px;
+    flex-wrap: nowrap;
+  }
+  .metadata-bar:has(.md-controls) .custom-select > button {
+    width: 112px;
+    padding-inline: 4px;
+  }
+  .metadata-bar:has(.md-controls) .custom-select > button svg:first-child {
+    display: none;
+  }
+  .metadata-bar:has(.md-controls) .custom-select ul {
+    width: 148px;
+  }
+  .viewer-action-icons:has(.md-controls) {
+    gap: 2px;
+  }
+}
+
+/* Make space for the tab strip on phones, including the guest's Follow control. */
+@media (max-width: 580px) {
+  .live-room-canvas:has(.live-room-language-control .md-controls) {
+    grid-template-rows: 84px minmax(0, 1fr) 56px;
+  }
+  .live-room-topbar:has(.md-controls) {
+    flex-wrap: wrap;
+    align-content: flex-start;
+  }
+  .live-room-topbar:has(.md-controls) .live-room-actions-bar {
+    padding-inline: 4px;
+  }
+  .live-room-language-control:has(.md-controls) {
+    flex-basis: 100%;
+    justify-content: space-between;
+    padding-inline: 12px;
+  }
+  .live-room-language-control:has(.md-controls) .custom-select > button {
+    width: 140px;
+  }
+}
+
+:is(.viewer-canvas, .create-canvas, .live-room-canvas):has(.md-controls)
+  .cm-gutters {
+  color: var(--text-muted);
+}
+@media (min-width: 701px) {
+  .viewer-toolbar:has(.md-controls) .viewer-identity {
+    max-width: calc(50% - 70px);
+  }
+  .viewer-toolbar:has(.md-controls):has(.viewer-search-row) {
+    padding-bottom: 42px;
+  }
+  .viewer-toolbar:has(.md-controls):has(.viewer-search-row) .viewer-expiry-row {
+    top: 16px;
+  }
+  .viewer-toolbar:has(.md-controls) .viewer-search-row {
+    position: absolute;
+    right: 20px;
+    bottom: 6px;
+  }
+  .viewer-toolbar:has(.md-controls) .viewer-actions {
+    flex-shrink: 0;
+  }
+  .viewer-toolbar:has(.md-controls):has(.viewer-search-row)
+    .viewer-action-icons {
+    height: 38px;
+  }
+}
+@media (min-width: 701px) and (max-width: 840px) {
+  .viewer-toolbar:has(.md-controls) .viewer-expiry-row {
+    position: static;
+    transform: none;
+  }
+}

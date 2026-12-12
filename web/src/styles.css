@@ -25,7 +25,6 @@
     "JetBrains Mono", "Cascadia Code", "SFMono-Regular", Menlo, Consolas,
     "Liberation Mono", ui-monospace, monospace;
   --motion-fast: 150ms;
-  --motion-theme: 450ms;
 }
 
 :root[data-theme="dark"] {
@@ -72,14 +71,10 @@ body {
   font-size: 14px;
 }
 
-html.theme-transition body,
-html.theme-transition .app-shell,
-html.theme-transition .app-shell *,
-html.theme-transition .app-shell *::before,
-html.theme-transition .app-shell *::after {
-  transition-property: background-color, border-color, color, fill, stroke;
-  transition-duration: var(--motion-theme);
-  transition-timing-function: ease-in-out;
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 360ms;
+  animation-timing-function: ease-in-out;
 }
 
 button,
@@ -197,12 +192,12 @@ svg {
   color: var(--accent);
 }
 
-.brand-icon svg {
+.brand-icon::before {
+  content: "";
   width: 26px;
   height: 26px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.8;
+  background: currentColor;
+  mask: url("/favicon.svg") center / contain no-repeat;
 }
 
 .theme-toggle svg {
@@ -2386,12 +2381,6 @@ svg {
   background: var(--background);
 }
 
-.live-editor-pane > .live-code-editor {
-  flex: 1;
-  min-height: 0;
-  height: auto;
-}
-
 .live-pane-heading {
   display: flex;
   align-items: center;
@@ -2776,4 +2765,119 @@ svg {
 .live-layout-presets button:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+
+.guide-toggle {
+  font:
+    italic 600 18px Georgia,
+    serif;
+}
+.guide-toggle[aria-expanded="true"] {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+.create-canvas:has(.paste-guide) {
+  grid-template-rows: 46px minmax(0, 1fr) auto auto;
+}
+.create-canvas:has(.paste-guide) .creation-toolbar {
+  min-height: 56px;
+}
+.paste-guide {
+  justify-self: end;
+  width: min(calc(100% - 32px), 390px);
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  background: var(--surface-raised);
+  color: var(--text-primary);
+  margin: 8px 18px 14px;
+  padding: 16px 18px;
+  box-shadow: 0 8px 28px #0000000a;
+  font-size: 14px;
+}
+.paste-guide small {
+  color: var(--accent);
+  font: 12px var(--font-code);
+  margin-right: 14px;
+}
+.paste-guide p {
+  margin: 8px 0 14px;
+  color: var(--text-muted);
+  line-height: 1.55;
+  font-size: 13px;
+}
+.guide-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.guide-actions button {
+  cursor: pointer;
+  color: var(--accent);
+  background: none;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 6px;
+  font-size: 13px;
+}
+.guide-actions button:hover {
+  background: var(--accent-soft);
+}
+.guide-actions button:first-child {
+  color: var(--text-muted);
+  margin-right: auto;
+}
+.guide-actions button:last-child {
+  background: var(--accent);
+  color: var(--accent-contrast);
+}
+[data-step="2"] .lifetime-selector,
+[data-step="3"] .encrypt-toggle,
+[data-step="4"] .primary-action,
+.encrypt-toggle:has(:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.control-tip {
+  position: fixed;
+  z-index: 1000;
+  max-width: min(260px, calc(100vw - 16px));
+  overflow-wrap: anywhere;
+  background: var(--surface-raised);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+  box-shadow: 0 3px 12px #0002;
+  padding: 6px 9px;
+  font: 12px/1.4 var(--font-ui);
+  border-radius: 6px;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .control-tip {
+    animation: tip-in 120ms ease-out;
+  }
+  @keyframes tip-in {
+    from {
+      opacity: 0;
+    }
+  }
+}
+@media (max-width: 700px) {
+  .paste-guide {
+    padding: 12px;
+    margin: 6px 16px 10px;
+  }
+  .paste-guide p {
+    margin-block: 6px;
+  }
+}
+@media (max-width: 420px) {
+  .create-canvas .encrypt-icon-toggle {
+    margin-left: auto;
+  }
+}
+@media (max-height: 510px) {
+  .paste-guide {
+    max-height: 30dvh;
+    overflow: auto;
+  }
 }

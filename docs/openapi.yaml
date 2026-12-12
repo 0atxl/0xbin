@@ -1,6 +1,6 @@
 openapi: 3.1.0
 info:
-  title: 0xbin API
+  title: Faintly API
   version: 0.1.0
   description: API for plaintext and encrypted pastes.
 paths:
@@ -22,6 +22,7 @@ paths:
                 $ref: '#/components/schemas/CreatePasteResponse'
         '400': { $ref: '#/components/responses/InvalidRequest' }
         '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '429': { $ref: '#/components/responses/RateLimited' }
         '503': { $ref: '#/components/responses/ServiceUnavailable' }
   /api/v1/pastes/{slug}:
     get:
@@ -36,6 +37,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/PasteResponse'
         '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/RateLimited' }
         '503': { $ref: '#/components/responses/ServiceUnavailable' }
   /api/v1/pastes/{slug}/consume:
     post:
@@ -65,6 +67,7 @@ paths:
             text/plain:
               schema: { type: string }
         '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/RateLimited' }
         '503': { $ref: '#/components/responses/ServiceUnavailable' }
   /api/v1/live/config:
     get:
@@ -106,7 +109,7 @@ paths:
       description: Returns the server-authoritative snapshot. Expired and missing rooms share the public 404 response. Protected rooms require the room-access cookie.
       parameters:
         - $ref: '#/components/parameters/Slug'
-        - name: X-0xbin-Live-Client-ID
+        - name: X-Faintly-Live-Client-ID
           in: header
           required: false
           description: Stable live client ID. When supplied during resynchronization, the response identifies this client's recently accepted operations.
@@ -238,7 +241,7 @@ components:
         password_required: { type: boolean }
       example:
         slug: calmbrightotter
-        url: https://0xbin.example/live/calmbrightotter
+        url: https://faintly.example/live/calmbrightotter
         expires_at: '2026-08-10T12:00:00Z'
         password_required: true
     LiveConfigResponse:
@@ -328,7 +331,7 @@ components:
           items: { $ref: '#/components/schemas/LiveParticipant' }
         accepted_operation_ids:
           type: array
-          description: Recently accepted operation IDs for the client named by X-0xbin-Live-Client-ID. Used to acknowledge committed work during HTTP resynchronization.
+          description: Recently accepted operation IDs for the client named by X-Faintly-Live-Client-ID. Used to acknowledge committed work during HTTP resynchronization.
           maxItems: 64
           items: { type: string, minLength: 1, maxLength: 128 }
       example:

@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/0atxl/0xbin/internal/live"
+	"github.com/0atxl/faintly/internal/live"
 )
 
 func TestParticipantIDIsStableAndRoomScopedWithoutExposingCredential(t *testing.T) {

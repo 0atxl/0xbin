@@ -3,6 +3,8 @@ import { liveRoomPath, pastePath, resolveRoute } from "./router";
 
 describe("route resolution", () => {
   it("resolves the create route and a clean paste path", () => {
+    expect(resolveRoute("/", true)).toEqual({ kind: "landing" });
+    expect(resolveRoute("/app", true)).toEqual({ kind: "create" });
     expect(resolveRoute("/")).toEqual({ kind: "create" });
     expect(resolveRoute("/quietbrightotter")).toEqual({
       kind: "paste",

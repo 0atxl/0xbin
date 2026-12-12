@@ -4,6 +4,7 @@ export const editorIndentColumns = 8;
 
 export const languages = [
   ["plaintext", "Plain text"],
+  ["markdown", "Markdown"],
   ["javascript", "JavaScript"],
   ["typescript", "TypeScript"],
   ["html", "HTML"],
@@ -17,6 +18,10 @@ export const languages = [
 
 export async function loadEditorLanguage(language: string): Promise<Extension> {
   switch (language) {
+    case "markdown": {
+      const { markdown } = await import("@codemirror/lang-markdown");
+      return markdown();
+    }
     case "javascript": {
       const { javascript } = await import("@codemirror/lang-javascript");
       return javascript();

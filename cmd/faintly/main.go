@@ -1,4 +1,4 @@
-// Command 0xbin starts the 0xbin service.
+// Command faintly starts the Faintly service.
 package main
 
 import (
@@ -12,19 +12,19 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/0atxl/0xbin/internal/cleanup"
-	"github.com/0atxl/0xbin/internal/config"
-	"github.com/0atxl/0xbin/internal/httpapi"
-	"github.com/0atxl/0xbin/internal/live"
-	"github.com/0atxl/0xbin/internal/paste"
-	"github.com/0atxl/0xbin/internal/slug"
-	"github.com/0atxl/0xbin/internal/storage/sqlite"
-	"github.com/0atxl/0xbin/internal/webassets"
+	"github.com/0atxl/faintly/internal/cleanup"
+	"github.com/0atxl/faintly/internal/config"
+	"github.com/0atxl/faintly/internal/httpapi"
+	"github.com/0atxl/faintly/internal/live"
+	"github.com/0atxl/faintly/internal/paste"
+	"github.com/0atxl/faintly/internal/slug"
+	"github.com/0atxl/faintly/internal/storage/sqlite"
+	"github.com/0atxl/faintly/internal/webassets"
 )
 
 func main() {
 	if err := run(); err != nil {
-		slog.Error("0xbin stopped", "error", err)
+		slog.Error("faintly stopped", "error", err)
 		os.Exit(1)
 	}
 }
@@ -95,7 +95,7 @@ func run() error {
 		serveErr <- server.Serve(listener)
 	}()
 
-	slog.Info("0xbin listening", "address", listener.Addr().String())
+	slog.Info("faintly listening", "address", listener.Addr().String())
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()

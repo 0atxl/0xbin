@@ -3,7 +3,7 @@ package httpapi
 import (
 	"time"
 
-	"github.com/0atxl/0xbin/internal/live"
+	"github.com/0atxl/faintly/internal/live"
 )
 
 // liveRoomResponse is shared by HTTP snapshots and WebSocket reconciliation

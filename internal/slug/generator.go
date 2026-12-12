@@ -1,4 +1,4 @@
-// Package slug generates and reserves 0xbin's three-word paste slugs.
+// Package slug generates and reserves Faintly's three-word paste slugs.
 package slug
 
 import (
@@ -7,7 +7,7 @@ import (
 	"io"
 	"math/big"
 
-	"github.com/0atxl/0xbin/wordlists"
+	"github.com/0atxl/faintly/wordlists"
 )
 
 // Generator selects two adjectives and one noun using an unbiased random

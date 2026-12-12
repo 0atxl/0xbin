@@ -17,11 +17,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/0atxl/0xbin/internal/config"
-	"github.com/0atxl/0xbin/internal/live"
-	"github.com/0atxl/0xbin/internal/livecollab"
-	"github.com/0atxl/0xbin/internal/ratelimit"
-	"github.com/0atxl/0xbin/internal/storage/sqlite"
+	"github.com/0atxl/faintly/internal/config"
+	"github.com/0atxl/faintly/internal/live"
+	"github.com/0atxl/faintly/internal/livecollab"
+	"github.com/0atxl/faintly/internal/ratelimit"
+	"github.com/0atxl/faintly/internal/storage/sqlite"
 	"github.com/coder/websocket"
 )
 
@@ -268,7 +268,7 @@ func TestLiveBootstrapReturnsAcceptedOperationsForHTTPReconciliation(t *testing.
 	}
 
 	request := httptest.NewRequest(http.MethodGet, "/api/v1/live/calmbrightotter", nil)
-	request.Header.Set("X-0xbin-Live-Client-ID", "reconcile-client")
+	request.Header.Set("X-Faintly-Live-Client-ID", "reconcile-client")
 	response := httptest.NewRecorder()
 	handler.ServeHTTP(response, request)
 	if response.Code != http.StatusOK {
@@ -411,7 +411,7 @@ func TestLivePasswordWorkIsBoundForCreationAndVerification(t *testing.T) {
 }
 
 func TestLiveSessionCookiesRemainScopedToEachRoom(t *testing.T) {
-	baseURL, err := url.Parse("https://0xbin.test")
+	baseURL, err := url.Parse("https://faintly.test")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -479,7 +479,7 @@ func TestLiveCreatorCredentialSurvivesRestartAndRejectsInvalidCookies(t *testing
 	if err != nil {
 		t.Fatal(err)
 	}
-	baseURL, err := url.Parse("https://0xbin.test")
+	baseURL, err := url.Parse("https://faintly.test")
 	if err != nil {
 		t.Fatal(err)
 	}
