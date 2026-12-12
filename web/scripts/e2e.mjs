@@ -276,6 +276,13 @@ try {
     "reduced motion should skip all landing reveals",
   );
   await assertNoSeriousAccessibilityIssues(hostedPage, "hosted landing page");
+  await hostedPage.setViewportSize({ width: 320, height: 640 });
+  assert.ok(
+    await hostedPage
+      .locator(".site-header")
+      .evaluate((header) => header.scrollWidth <= header.clientWidth),
+    "landing navigation must fit on a narrow phone",
+  );
   await hostedPage.getByRole("link", { name: "Features" }).click();
   await hostedPage.waitForURL(hostedWebOrigin + "/#features");
   assert.ok(
@@ -296,6 +303,7 @@ try {
     (expected) => document.documentElement.dataset.theme === expected,
     initialTheme,
   );
+  await hostedPage.setViewportSize({ width: 1280, height: 720 });
   await hostedPage.getByRole("link", { name: "New paste" }).click();
   await hostedPage.waitForURL(hostedWebOrigin + "/app");
   await hostedPage.getByRole("button", { name: "Try sample" }).click();
