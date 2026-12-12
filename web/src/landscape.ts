@@ -34,26 +34,10 @@ export function terrain(canvas: HTMLCanvasElement, day: boolean) {
     shore = 0.745 * H + top,
     W = slim ? w : w * 0.67,
     X = w - W;
-  const sky = day ? "#fbf5e9" : "#080d20";
+  const sky = day ? "#fcf8f1" : "#181719";
   const baseColor = day
-    ? [
-        "#fbf5e9",
-        "#fbf5e9",
-        "#fbe9ce",
-        "#f9cc9b",
-        "#f7d5ac",
-        "#faf2e2",
-        "#fbf5e9",
-      ]
-    : [
-        "#080d20",
-        "#101535",
-        "#302867",
-        "#956099",
-        "#f39a7e",
-        "#241e4b",
-        "#080d20",
-      ];
+    ? [sky, sky, "#fbe9ce", "#f9cc9b", "#f7d5ac", "#faf2e2", sky]
+    : [sky, "#221f29", "#403453", "#926682", "#e8a3a2", "#33283f", sky];
   ctx.fillStyle = sky;
   ctx.fillRect(0, 0, w, h);
   let grad = ctx.createLinearGradient(0, top, 0, h);

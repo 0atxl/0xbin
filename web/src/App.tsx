@@ -304,7 +304,7 @@ export function App() {
             title="New paste"
             onClick={navigateToNewPaste}
           >
-            faintly.
+            {route.kind === "landing" && "faintly."}
           </button>
           <div className="header-actions">
             {route.kind === "landing" && (

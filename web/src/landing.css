@@ -1,18 +1,21 @@
 .home-shell {
-  --sky: #fbf5e9;
   --margin: max(6vw, (100vw - 1400px)/2);
   grid-template-rows: auto minmax(0, 1fr);
 }
-[data-theme="dark"] .home-shell {
-  --sky: #080d20;
-}
 .home-shell .site-header {
-  background: var(--sky);
+  background: var(--background);
   border: 0;
   padding: clamp(12px, 2vw, 28px) var(--margin);
 }
 .home-shell .brand-icon {
-  font-size: 34px;
+  width: auto;
+  grid-auto-flow: column;
+  gap: 8px;
+  font:
+    italic 400 34px/1 "Times New Roman",
+    "Liberation Serif",
+    serif;
+  letter-spacing: -0.055em;
 }
 .home-shell .header-actions {
   gap: 20px;
@@ -43,7 +46,7 @@
   flex-direction: column;
 }
 .horizon {
-  background: var(--sky);
+  background: var(--background);
   position: relative;
   display: flex;
   align-items: center;
@@ -103,7 +106,7 @@
   border: 1px solid color-mix(in srgb, var(--text-primary) 24%, transparent);
   font-weight: 600;
   gap: 9px;
-  background: var(--sky);
+  background: var(--background);
 }
 .entry a:first-child {
   background: var(--accent);
