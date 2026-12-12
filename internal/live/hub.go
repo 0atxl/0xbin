@@ -14,7 +14,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/0atxl/0xbin/internal/livecollab"
+	"github.com/0atxl/faintly/internal/livecollab"
 )
 
 // Hub owns process-local room state. It intentionally does not persist

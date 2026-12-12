@@ -13,7 +13,7 @@ import (
 	"testing/fstest"
 	"time"
 
-	"github.com/0atxl/0xbin/internal/config"
+	"github.com/0atxl/faintly/internal/config"
 )
 
 const testIndexHTML = `<html lang="en" data-hosted-service="false" data-live-enabled="true"><head>
@@ -66,7 +66,7 @@ func TestFrontendRoutesAndAssets(t *testing.T) {
 	t.Parallel()
 	bundle := fstest.MapFS{
 		"index.html":     &fstest.MapFile{Data: []byte(testIndexHTML)},
-		"assets/app.js":  &fstest.MapFile{Data: []byte("console.log('0xbin')")},
+		"assets/app.js":  &fstest.MapFile{Data: []byte("console.log('faintly')")},
 		"assets/app.css": &fstest.MapFile{Data: []byte("body{}")},
 	}
 	handler := NewHandlerWithFrontend(testConfig(t), nil, bundle)

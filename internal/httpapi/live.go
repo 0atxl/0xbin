@@ -17,10 +17,10 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/0atxl/0xbin/internal/config"
-	"github.com/0atxl/0xbin/internal/live"
-	"github.com/0atxl/0xbin/internal/livecollab"
-	"github.com/0atxl/0xbin/internal/ratelimit"
+	"github.com/0atxl/faintly/internal/config"
+	"github.com/0atxl/faintly/internal/live"
+	"github.com/0atxl/faintly/internal/livecollab"
+	"github.com/0atxl/faintly/internal/ratelimit"
 	"github.com/coder/websocket"
 	"golang.org/x/crypto/argon2"
 )

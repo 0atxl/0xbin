@@ -9,8 +9,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/0atxl/0xbin/internal/live"
-	"github.com/0atxl/0xbin/internal/livecollab"
+	"github.com/0atxl/faintly/internal/live"
+	"github.com/0atxl/faintly/internal/livecollab"
 )
 
 var errLiveUnsupportedOperation = errors.New("unsupported live operation")

@@ -1,4 +1,4 @@
-// Package ratelimit provides bounded in-memory token buckets for 0xbin.
+// Package ratelimit provides bounded in-memory token buckets for Faintly.
 package ratelimit
 
 import (
@@ -6,7 +6,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/0atxl/0xbin/internal/config"
+	"github.com/0atxl/faintly/internal/config"
 )
 
 type Category string

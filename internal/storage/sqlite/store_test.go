@@ -11,9 +11,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/0atxl/0xbin/db/migrations"
-	"github.com/0atxl/0xbin/internal/live"
-	"github.com/0atxl/0xbin/internal/paste"
+	"github.com/0atxl/faintly/db/migrations"
+	"github.com/0atxl/faintly/internal/live"
+	"github.com/0atxl/faintly/internal/paste"
 )
 
 func TestOpenMigratesAndReopens(t *testing.T) {

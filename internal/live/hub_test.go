@@ -9,9 +9,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/0atxl/0xbin/internal/live"
-	"github.com/0atxl/0xbin/internal/livecollab"
-	"github.com/0atxl/0xbin/internal/storage/sqlite"
+	"github.com/0atxl/faintly/internal/live"
+	"github.com/0atxl/faintly/internal/livecollab"
+	"github.com/0atxl/faintly/internal/storage/sqlite"
 )
 
 func TestHubRebasesConcurrentEditsAndPersistsBeforeReturn(t *testing.T) {

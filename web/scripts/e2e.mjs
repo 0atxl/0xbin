@@ -144,8 +144,8 @@ async function installLiveSocketControl(page) {
   };
 }
 
-const dataDir = await mkdtemp(join(tmpdir(), "0xbin-e2e-"));
-const binaryPath = join(dataDir, "0xbin");
+const dataDir = await mkdtemp(join(tmpdir(), "faintly-e2e-"));
+const binaryPath = join(dataDir, "faintly");
 const backendEnvironment = {
   OXBIN_LISTEN_ADDR: `127.0.0.1:${apiPort}`,
   OXBIN_BASE_URL: webOrigin,
@@ -175,7 +175,7 @@ async function restartBackend() {
 
 try {
   progress("building Go server");
-  await execFileAsync("go", ["build", "-o", binaryPath, "./cmd/0xbin"], {
+  await execFileAsync("go", ["build", "-o", binaryPath, "./cmd/faintly"], {
     cwd: root,
   });
   await startBackend();
@@ -2626,13 +2626,13 @@ try {
   await expectVisible(page, "10000");
 
   const hostilePasteURL = await createServerPaste(
-    '<img src=x onerror="window.__0xbinXSS=true">\n<script>window.__0xbinXSS=true</script>',
+    '<img src=x onerror="window.__faintlyXSS=true">\n<script>window.__faintlyXSS=true</script>',
     "untrusted.html",
   );
   await page.goto(hostilePasteURL);
   await expectVisible(page, "untrusted.html");
   await assert.equal(
-    await page.evaluate(() => "__0xbinXSS" in window),
+    await page.evaluate(() => "__faintlyXSS" in window),
     false,
     "paste content must not execute as HTML or script",
   );

@@ -31,7 +31,7 @@ type LiveSnapshotLimits struct {
 	MaxBytes int64
 }
 
-// Config is the validated runtime configuration for one 0xbin instance.
+// Config is the validated runtime configuration for one Faintly instance.
 type Config struct {
 	BaseURL                *url.URL
 	ListenAddr             string

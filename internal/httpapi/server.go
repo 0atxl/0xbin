@@ -1,4 +1,4 @@
-// Package httpapi provides the public HTTP boundary for 0xbin.
+// Package httpapi provides the public HTTP boundary for Faintly.
 package httpapi
 
 import (
@@ -20,8 +20,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/0atxl/0xbin/internal/config"
-	"github.com/0atxl/0xbin/internal/ratelimit"
+	"github.com/0atxl/faintly/internal/config"
+	"github.com/0atxl/faintly/internal/ratelimit"
 )
 
 // ErrServerClosed is returned by Serve after a graceful shutdown.

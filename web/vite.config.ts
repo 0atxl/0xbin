@@ -9,7 +9,7 @@ export default defineConfig(({ mode }) => {
     plugins: [
       react(),
       {
-        name: "0xbin-hosted-preview",
+        name: "faintly-hosted-preview",
         transformIndexHtml(html: string) {
           return hostedPreview
             ? html.replace(

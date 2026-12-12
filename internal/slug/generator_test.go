@@ -6,7 +6,7 @@ import (
 	"regexp"
 	"testing"
 
-	"github.com/0atxl/0xbin/wordlists"
+	"github.com/0atxl/faintly/wordlists"
 )
 
 func TestGeneratorUsesInjectedRandomSource(t *testing.T) {

@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/0atxl/0xbin/internal/live"
+	"github.com/0atxl/faintly/internal/live"
 )
 
 // BenchmarkCommitLiveDocumentChange_MaxRoom records the Phase 7 persistence

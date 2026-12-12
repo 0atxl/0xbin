@@ -1,4 +1,4 @@
-// Package sqlite provides 0xbin's SQLite foundation.
+// Package sqlite provides Faintly's SQLite foundation.
 package sqlite
 
 import (
@@ -14,8 +14,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/0atxl/0xbin/db/migrations"
-	"github.com/0atxl/0xbin/internal/paste"
+	"github.com/0atxl/faintly/db/migrations"
+	"github.com/0atxl/faintly/internal/paste"
 	sqliteDriver "modernc.org/sqlite"
 	sqlite3 "modernc.org/sqlite/lib"
 )
