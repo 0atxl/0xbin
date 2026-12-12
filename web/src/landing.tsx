@@ -85,13 +85,27 @@ export default function Landing({
   theme: Theme;
   liveEnabled: boolean;
 }) {
+  const details = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const sections = details.current!.children;
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        entry.target.classList.add("revealed");
+        observer.unobserve(entry.target);
+      }
+    });
+    for (const section of sections) observer.observe(section);
+    return () => observer.disconnect();
+  }, []);
+
   return (
     <main className="landing">
       <div className="horizon">
         <Landscape day={theme === "light"} />
         <div className="intro">
           <h1>
-            Paste it.
+            <span>Paste it.</span>
             <br />
             <em>Let it fade.</em>
           </h1>
@@ -118,7 +132,7 @@ export default function Landing({
           </div>
         </div>
       </div>
-      <div className="landing-details">
+      <div className="landing-details" ref={details}>
         <section>
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M5 3h14M5 21h14M7 3v4l5 5-5 5v4M17 3v4l-5 5 5 5v4" />

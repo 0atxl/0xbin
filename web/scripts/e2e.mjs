@@ -259,7 +259,24 @@ try {
   await hostedPage.goto(hostedWebOrigin);
   await hostedPage.getByRole("link", { name: "New paste" }).waitFor();
   assert.equal(await hostedPage.locator(".code-editor").count(), 0);
+  const landscape = hostedPage.locator(".horizon canvas");
+  assert.equal(
+    await landscape.evaluate(
+      (canvas) => getComputedStyle(canvas).animationName,
+    ),
+    "horizon-sweep",
+  );
+  await hostedPage.emulateMedia({ reducedMotion: "reduce" });
+  await hostedPage.getByRole("button", { name: "Play landscape" }).waitFor();
+  assert.equal(
+    await hostedPage
+      .locator(".landing")
+      .evaluate((landing) => landing.getAnimations({ subtree: true }).length),
+    0,
+    "reduced motion should skip all landing reveals",
+  );
   await assertNoSeriousAccessibilityIssues(hostedPage, "hosted landing page");
+  await hostedPage.emulateMedia({ reducedMotion: "no-preference" });
   await hostedPage.getByRole("link", { name: "New paste" }).click();
   await hostedPage.waitForURL(hostedWebOrigin + "/app");
   await hostedPage.getByRole("button", { name: "Try sample" }).click();
