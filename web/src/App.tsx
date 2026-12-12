@@ -1,5 +1,6 @@
 import { flushSync } from "react-dom";
 import { MarkdownSpace, useMarkdownView } from "./markdown-view";
+import { githubURL } from "./hosted";
 import { Tooltip } from "./tooltip";
 import {
   lazy,
@@ -294,6 +295,19 @@ export function App() {
                 >
                   Quick tour
                 </button>
+                <a
+                  className="github-star"
+                  href={githubURL}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label="Star on GitHub"
+                  data-tip="Star on GitHub"
+                >
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="m12 2 3.1 6.4 7 1-5.1 5 1.2 7-6.2-3.3-6.2 3.3 1.2-7-5.1-5 7-1Z" />
+                  </svg>
+                  <span>Star on GitHub</span>
+                </a>
               </>
             )}
             {route.kind === "create" && (

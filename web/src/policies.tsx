@@ -1,9 +1,8 @@
 import { useEffect, useRef, type MouseEvent } from "react";
-import { hostedPagePaths, type HostedPage } from "./hosted";
+import { githubURL, hostedPagePaths, type HostedPage } from "./hosted";
 
 const contactEmail = "hello@atulk.me";
 const contactHref = `mailto:${contactEmail}`;
-const githubURL = "https://github.com/0atxl/faintly";
 const cloudflarePrivacyURL = "https://www.cloudflare.com/privacypolicy/";
 const lastUpdated = "12 December 2026";
 

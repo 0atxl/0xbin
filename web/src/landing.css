@@ -33,6 +33,27 @@
 .landing footer a:hover {
   color: var(--accent);
 }
+.github-star {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 20px;
+  color: var(--text-primary);
+  text-decoration: none;
+  font-size: 14px;
+}
+.github-star svg {
+  width: 16px;
+  height: 16px;
+  color: var(--accent);
+}
+.github-star:is(:hover, :focus-visible) svg {
+  fill: currentColor;
+}
 .home-shell .theme-toggle,
 .scene-caption button {
   border: 1px solid var(--border-subtle);
@@ -255,6 +276,23 @@
   }
   .landing footer a {
     font-size: 12px;
+  }
+}
+@media (max-width: 540px) {
+  .github-star {
+    width: 40px;
+    padding: 0;
+  }
+  .github-star span {
+    display: none;
+  }
+}
+@media (max-width: 380px) {
+  .home-shell .brand-icon::before {
+    display: none;
+  }
+  .home-shell .header-actions {
+    gap: 6px;
   }
 }
 @media (max-width: 360px) {
