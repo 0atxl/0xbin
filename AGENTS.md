@@ -19,7 +19,7 @@ If documents conflict, `spec.md` wins. Do not silently change a settled decision
 For work that changes the public API, encrypted envelope, URL handling, or
 burn semantics, also inspect the companion
 [`0xbin-cli`](https://github.com/0atxl/0xbin-cli) contract before editing.
-The planned `0xbin-mcp` is a separate product interface that will reuse the
+The companion `0xbin-mcp` is a separate product interface that reuses the
 CLI library; do not add MCP runtime dependencies to this service.
 
 ## Non-Negotiable Decisions

@@ -240,6 +240,11 @@ from the configured hosted origin and remain absent from self-hosted navigation.
 
 ## 8. Frontend Behaviour
 
+The web interface uses Faintly and Faintly Live branding. The hosted origin
+remains 0xbin.app. Hosted `/` introduces the service and `/app` creates a paste.
+Self-hosted `/` opens the editor. Shared links go directly to their existing
+destinations. Only the introduction loads the animated ASCII scene.
+
 The MVP frontend behaviour is defined here and in the PRD. Local design notes
 may refine implementation detail without changing the security and lifecycle
 behaviour settled here.

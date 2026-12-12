@@ -22,6 +22,7 @@ paths:
                 $ref: '#/components/schemas/CreatePasteResponse'
         '400': { $ref: '#/components/responses/InvalidRequest' }
         '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '429': { $ref: '#/components/responses/RateLimited' }
         '503': { $ref: '#/components/responses/ServiceUnavailable' }
   /api/v1/pastes/{slug}:
     get:
@@ -36,6 +37,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/PasteResponse'
         '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/RateLimited' }
         '503': { $ref: '#/components/responses/ServiceUnavailable' }
   /api/v1/pastes/{slug}/consume:
     post:
@@ -65,6 +67,7 @@ paths:
             text/plain:
               schema: { type: string }
         '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/RateLimited' }
         '503': { $ref: '#/components/responses/ServiceUnavailable' }
   /api/v1/live/config:
     get:

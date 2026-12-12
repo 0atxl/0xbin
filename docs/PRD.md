@@ -312,6 +312,14 @@ refine implementation detail when they are available.
 
 ### 8.1 Creation state
 
+- The hosted introduction offers a paste and, when enabled, a live room.
+  Animation can be paused and respects reduced motion.
+- Offer a skippable, replayable four-step guide on first editor use. Explain
+  text entry, lifetime, encryption and creation without blocking editing.
+  Remember dismissal locally when possible. Never publish a sample automatically.
+- Keep help out of shared links and security gates. Use compact controls with
+  keyboard-accessible descriptions and feedback on touch devices.
+
 - Empty, editing, validating, encrypting, submitting, success, and failure states
 - Size counter and clear limit feedback
 - Keyboard-accessible controls and logical focus order
