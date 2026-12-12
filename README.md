@@ -48,7 +48,16 @@ The [Faintly CLI](https://github.com/0atxl/faintly-cli) shares text from a
 terminal. The [Faintly MCP server](https://github.com/0atxl/faintly-mcp)
 exposes the same create, get and consume operations over stdio. Both default
 to `https://faintly.cv` and support self-hosting through `FAINTLY_URL`.
-See the client repositories for installation instructions and published versions.
+Install either client with Cargo or an AUR helper such as `yay`.
+
+| Client | Cargo | Arch Linux |
+| --- | --- | --- |
+| CLI | `cargo install faintly --locked` | `yay -S faintly` |
+| MCP | `cargo install faintly-mcp --locked` | `yay -S faintly-mcp` |
+
+To share text from a terminal, run `printf 'Hello' | faintly put`.
+For MCP, configure your client to launch `faintly-mcp` over stdio.
+If you self-host, set `FAINTLY_URL` in the shell or MCP client before uploading.
 
 ## Self-hosting
 
