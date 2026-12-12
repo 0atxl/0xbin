@@ -176,7 +176,7 @@ function LiveCreateState({
       }}
     >
       <h1 className="sr-only" id="live-create-heading">
-        Create LiveBin room
+        Create Faintly Live room
       </h1>
       <div className="metadata-bar live-metadata-bar">
         <label className="title-field live-tab-name-field">
@@ -511,7 +511,7 @@ function LiveRoomPage({
       {passwordGate}
       {state !== "password" && copyFailed && shareURL ? (
         <button className="copy-link-retry" type="button" onClick={onRetryCopy}>
-          LiveBin room created — copy link
+          Faintly Live room created — copy link
         </button>
       ) : null}
     </>
@@ -548,20 +548,20 @@ function CenteredState({
 
 function liveCreateFailureMessage(error: unknown): string {
   if (!(error instanceof LiveAPIError)) {
-    return "Could not create LiveBin room — try again";
+    return "Could not create Faintly Live room — try again";
   }
   switch (error.code) {
     case "message_too_large":
     case "room_limit_reached":
-      return "LiveBin room content is too large";
+      return "Faintly Live room content is too large";
     case "rate_limited":
       return "Too many requests — try again later";
     case "service_unavailable":
-      return "LiveBin is unavailable on this service";
+      return "Faintly Live is unavailable on this service";
     case "invalid_request":
-      return "Check the LiveBin room details and try again";
+      return "Check the Faintly Live room details and try again";
     default:
-      return "Could not create LiveBin room — try again";
+      return "Could not create Faintly Live room — try again";
   }
 }
 

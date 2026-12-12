@@ -1,23 +1,23 @@
 :root {
   color-scheme: light;
-  --background: #fcf8f1;
+  --background: #fbf5e9;
   --surface: #f3ece2;
   --surface-raised: #fffdf8;
   --text-primary: #2d2723;
   --text-muted: #6e625c;
   --border-subtle: #e4dacf;
   --gutter: #aaa097;
-  --accent: #74172f;
+  --accent: #842035;
   --accent-soft: rgba(116, 23, 47, 0.1);
   --accent-contrast: #fff8f9;
-  --editor-caret: #74172f;
+  --editor-caret: #842035;
   --syntax-keyword: #6f2c7e;
   --syntax-function: #8a4c0f;
   --syntax-string: #8b3f20;
   --syntax-number: #9a3155;
   --syntax-type: #245f83;
   --syntax-comment: #746d69;
-  --control-active: #74172f;
+  --control-active: #842035;
   --control-active-text: #fff8f9;
   --danger: #9b2540;
   --font-ui: Inter, ui-sans-serif, system-ui, -apple-system, sans-serif;
@@ -30,16 +30,16 @@
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --background: #181719;
-  --surface: #211f22;
-  --surface-raised: #29262a;
-  --text-primary: #f2eeeb;
-  --text-muted: #aaa2a7;
+  --background: #0c1021;
+  --surface: #161c32;
+  --surface-raised: #1d243e;
+  --text-primary: #fff5e9;
+  --text-muted: #b5bbd2;
   --border-subtle: rgba(244, 240, 237, 0.13);
   --gutter: #777075;
-  --accent: #e2aebb;
-  --accent-soft: rgba(226, 174, 187, 0.13);
-  --accent-contrast: #28191f;
+  --accent: #ffb182;
+  --accent-soft: rgba(255, 177, 130, 0.13);
+  --accent-contrast: #241520;
   --editor-caret: #fff4f6;
   --syntax-keyword: #f3b2d3;
   --syntax-function: #f2cf86;
@@ -47,7 +47,7 @@
   --syntax-number: #f1ab8a;
   --syntax-type: #9ed7f0;
   --syntax-comment: #b8afb4;
-  --control-active: #743447;
+  --control-active: #553643;
   --control-active-text: #fff4f6;
   --danger: #df91a0;
 }
@@ -192,17 +192,14 @@ svg {
 }
 
 .brand-icon {
-  width: 36px;
-  height: 36px;
+  width: auto;
+  padding-inline: 3px;
+  font:
+    italic 400 26px/1 "Times New Roman",
+    "Liberation Serif",
+    serif;
+  letter-spacing: -0.055em;
   color: var(--accent);
-}
-
-.brand-icon svg {
-  width: 26px;
-  height: 26px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.8;
 }
 
 .theme-toggle svg {
@@ -2776,4 +2773,124 @@ svg {
 .live-layout-presets button:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+
+.guide-toggle {
+  font:
+    italic 600 18px Georgia,
+    serif;
+}
+.guide-toggle[aria-expanded="true"] {
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+.create-canvas:has(.paste-guide) {
+  grid-template-rows: 46px minmax(0, 1fr) auto auto;
+}
+.create-canvas:has(.paste-guide) .creation-toolbar {
+  min-height: 56px;
+}
+.paste-guide {
+  justify-self: end;
+  width: min(calc(100% - 32px), 390px);
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  background: var(--surface-raised);
+  color: var(--text-primary);
+  margin: 8px 18px 14px;
+  padding: 16px 18px;
+  box-shadow: 0 8px 28px #0000000a;
+  font-size: 14px;
+}
+.paste-guide small {
+  color: var(--accent);
+  font: 12px var(--font-code);
+  margin-right: 14px;
+}
+.paste-guide p {
+  margin: 8px 0 14px;
+  color: var(--text-muted);
+  line-height: 1.55;
+  font-size: 13px;
+}
+.guide-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.guide-actions button {
+  cursor: pointer;
+  color: var(--accent);
+  background: none;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 6px;
+  font-size: 13px;
+}
+.guide-actions button:hover {
+  background: var(--accent-soft);
+}
+.guide-actions button:first-child {
+  color: var(--text-muted);
+  margin-right: auto;
+}
+.guide-actions button:last-child {
+  background: var(--accent);
+  color: var(--accent-contrast);
+}
+[data-step="1"] .code-editor {
+  box-shadow: inset 3px 0 var(--accent);
+}
+[data-step="2"] .lifetime-selector,
+[data-step="3"] .encrypt-toggle,
+[data-step="4"] .primary-action,
+.encrypt-toggle:has(:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+[data-tip] {
+  position: relative;
+}
+[data-tip]:is(:hover, :focus-visible, :has(:focus-visible))::after {
+  content: attr(data-tip);
+  position: absolute;
+  bottom: calc(100% + 8px);
+  right: 0;
+  z-index: 25;
+  background: var(--text-primary);
+  color: var(--background);
+  padding: 7px 10px;
+  font: 12px var(--font-ui);
+  white-space: nowrap;
+  border-radius: 6px;
+  pointer-events: none;
+}
+.viewer-actions [data-tip]::after {
+  bottom: auto;
+  top: calc(100% + 4px);
+}
+@media (max-width: 700px) {
+  .viewer-action-icons [data-tip]:nth-child(-n + 2)::after,
+  .lifetime-selector button[data-tip]::after {
+    right: auto;
+    left: 0;
+  }
+  .paste-guide {
+    padding: 12px;
+    margin: 6px 16px 10px;
+  }
+  .paste-guide p {
+    margin-block: 6px;
+  }
+}
+@media (max-width: 420px) {
+  .create-canvas .encrypt-icon-toggle {
+    margin-left: auto;
+  }
+}
+@media (max-height: 510px) {
+  .paste-guide {
+    max-height: 30dvh;
+    overflow: auto;
+  }
 }

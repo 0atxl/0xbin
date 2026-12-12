@@ -238,6 +238,15 @@ export function CodeEditor({
   }, []);
 
   useEffect(() => {
+    const editor = view.current;
+    if (editor && !editor.state.doc.length && value) {
+      editor.dispatch({
+        changes: { from: 0, to: editor.state.doc.length, insert: value },
+      });
+    }
+  }, [value]);
+
+  useEffect(() => {
     let active = true;
     void loadEditorLanguage(language)
       .then((extension) => {

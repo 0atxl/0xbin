@@ -54,8 +54,10 @@ import { browserShareURL } from "./share-url";
 import { findSearchMatches, type SearchMatch } from "./search";
 import { isHostedService } from "./hosted";
 import { HostedMenu, PolicyPage } from "./policies";
+import { Guide } from "./guide";
 import "./styles.css";
 
+const Landing = lazy(() => import("./landing"));
 const LiveRoute = lazy(() => import("./live-page"));
 
 const toastDurationMs = 6000;
@@ -98,12 +100,31 @@ export function App() {
   const [route, setRoute] = useState<Route>(() =>
     currentRoute(hostedService, liveEnabled),
   );
-  const [theme, setTheme] = useState<Theme>(() =>
-    loadTheme(
-      localStorage,
-      window.matchMedia("(prefers-color-scheme: dark)").matches,
-    ),
-  );
+  const [theme, setTheme] = useState<Theme>(() => {
+    const dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+    try {
+      return loadTheme(localStorage, dark);
+    } catch {
+      return dark ? "dark" : "light";
+    }
+  });
+  const [guide, setGuide] = useState(() => {
+    try {
+      return localStorage.getItem("faintly.guide") ? 0 : 1;
+    } catch {
+      return 1;
+    }
+  });
+  function moveGuide(step: number) {
+    setGuide(step);
+    if (step === 0) {
+      try {
+        localStorage.setItem("faintly.guide", "done");
+      } catch {
+        /* Keep dismissal in memory. */
+      }
+    }
+  }
   const [statuses, setStatuses] = useState<Toast[]>([]);
   const [keyGateOpen, setKeyGateOpen] = useState(false);
   const [notificationsPaused, setNotificationsPaused] = useState(false);
@@ -126,7 +147,11 @@ export function App() {
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
-    saveTheme(localStorage, theme);
+    try {
+      saveTheme(localStorage, theme);
+    } catch {
+      /* The theme still applies in this tab. */
+    }
   }, [theme]);
 
   useEffect(() => {
@@ -153,7 +178,7 @@ export function App() {
     createDraftRef.current = defaultCreateDraft();
     setCreateDraftSeed(defaultCreateDraft());
     setLiveDraft(blankLiveDraft());
-    navigate("/");
+    navigate(hostedService ? "/app" : "/");
   }
 
   function handleLiveShare() {
@@ -196,6 +221,7 @@ export function App() {
   }
 
   async function handleCreated(created: CreatedPaste) {
+    if (guide) moveGuide(0);
     const shareURL = browserShareURL(created.url);
     let copied = true;
     try {
@@ -224,8 +250,8 @@ export function App() {
     setCopyFailed(!copied);
     showStatus(
       copied
-        ? "LiveBin room link copied"
-        : "LiveBin room created — copy the link manually",
+        ? "Faintly Live room link copied"
+        : "Faintly Live room created — copy the link manually",
     );
     const destination = new URL(shareURL);
     navigate(destination.pathname + destination.search + destination.hash);
@@ -255,14 +281,18 @@ export function App() {
     };
     createDraftRef.current = nextDraft;
     setCreateDraftSeed(nextDraft);
-    navigate("/");
+    navigate(hostedService ? "/app" : "/");
     showStatus("Live room content ready to save");
   }
 
   return (
     <div
       className={
-        keyGateOpen || liveGateOpen ? "app-shell key-gate-open" : "app-shell"
+        keyGateOpen || liveGateOpen
+          ? "app-shell key-gate-open"
+          : route.kind === "landing"
+            ? "app-shell home-shell"
+            : "app-shell"
       }
     >
       {!keyGateOpen && !liveGateOpen ? (
@@ -270,23 +300,60 @@ export function App() {
           <button
             className="icon-button brand-icon"
             type="button"
-            aria-label="0xbin: create a new paste"
+            aria-label="Faintly: create a new paste"
             title="New paste"
             onClick={navigateToNewPaste}
           >
-            <LogoIcon />
+            faintly.
           </button>
           <div className="header-actions">
+            {route.kind === "landing" && (
+              <button
+                className="quick-tour"
+                type="button"
+                onClick={() => {
+                  moveGuide(1);
+                  navigateToNewPaste();
+                }}
+              >
+                Quick tour
+              </button>
+            )}
+            {route.kind === "create" && (
+              <button
+                className="icon-button guide-toggle"
+                type="button"
+                aria-label="Paste guide"
+                aria-expanded={!!guide}
+                onClick={() => moveGuide(guide ? 0 : 1)}
+              >
+                ?
+              </button>
+            )}
+            {route.kind === "live-create" && (
+              <button
+                className="icon-button guide-toggle"
+                type="button"
+                aria-label="Room guide"
+                onClick={() =>
+                  showStatus(
+                    "Create copies the invite link. You can lock editing or save a paste. A password limits entry, but the server can read room text.",
+                  )
+                }
+              >
+                ?
+              </button>
+            )}
             {liveEnabled &&
             (route.kind === "create" || route.kind === "paste") ? (
               <button
                 className="header-live-bin"
                 type="button"
-                aria-label="Open LiveBin"
-                title="Open LiveBin"
+                aria-label="Open Faintly Live"
+                title="Edit together in Faintly Live"
                 onClick={handleLiveShare}
               >
-                LiveBin
+                Live
               </button>
             ) : null}
             <button
@@ -302,8 +369,14 @@ export function App() {
         </header>
       ) : null}
 
-      {route.kind === "create" ? (
+      {route.kind === "landing" ? (
+        <Suspense fallback={<LoadingAnnouncement label="Loading Faintly…" />}>
+          <Landing theme={theme} liveEnabled={liveEnabled} />
+        </Suspense>
+      ) : route.kind === "create" ? (
         <CreationCanvas
+          guide={guide}
+          moveGuide={moveGuide}
           initialDraft={createDraftSeed}
           onStatus={showStatus}
           onCreated={handleCreated}
@@ -313,6 +386,7 @@ export function App() {
         />
       ) : route.kind === "paste" ? (
         <PasteViewer
+          key={route.slug}
           slug={route.slug}
           shareURL={shareURL}
           copyFailed={copyFailed}
@@ -322,7 +396,9 @@ export function App() {
           onKeyGateChange={setKeyGateOpen}
         />
       ) : route.kind === "live-create" ? (
-        <Suspense fallback={<LoadingAnnouncement label="Loading LiveBin…" />}>
+        <Suspense
+          fallback={<LoadingAnnouncement label="Loading Faintly Live…" />}
+        >
           <LiveRoute
             mode="create"
             initialDraft={liveDraft}
@@ -331,7 +407,9 @@ export function App() {
           />
         </Suspense>
       ) : route.kind === "live-room" ? (
-        <Suspense fallback={<LoadingAnnouncement label="Loading LiveBin…" />}>
+        <Suspense
+          fallback={<LoadingAnnouncement label="Loading Faintly Live…" />}
+        >
           <LiveRoute
             mode="room"
             slug={route.slug}
@@ -347,7 +425,7 @@ export function App() {
         <PolicyPage page={route.page} />
       )}
 
-      {hostedService && !keyGateOpen ? (
+      {hostedService && route.kind !== "landing" && !keyGateOpen ? (
         <HostedMenu
           currentPage={route.kind === "hosted" ? route.page : undefined}
           onNavigate={navigate}
@@ -387,11 +465,15 @@ export function App() {
 }
 
 function CreationCanvas({
+  guide,
+  moveGuide,
   initialDraft,
   onStatus,
   onCreated,
   onDraftChange,
 }: {
+  guide: number;
+  moveGuide: (step: number) => void;
   initialDraft: CreateDraft;
   onStatus: (message: string) => void;
   onCreated: (created: CreatedPaste) => Promise<void>;
@@ -440,7 +522,11 @@ function CreationCanvas({
   }
 
   return (
-    <main className="create-canvas" aria-labelledby="create-heading">
+    <main
+      className="create-canvas"
+      data-step={guide}
+      aria-labelledby="create-heading"
+    >
       <h1 className="sr-only" id="create-heading">
         Create a paste
       </h1>
@@ -468,6 +554,17 @@ function CreationCanvas({
         onSubmit={() => void submit()}
       />
 
+      {!!guide && (
+        <Guide
+          step={guide}
+          move={moveGuide}
+          sample={
+            draft.content || submitting
+              ? undefined
+              : () => updateDraft({ content: "Hello from Faintly!" })
+          }
+        />
+      )}
       <footer className="creation-toolbar">
         <div className="toolbar-spacer" />
         <span
@@ -513,7 +610,13 @@ function CreationCanvas({
             onSelect={(lifetime) => updateDraft({ lifetime })}
           />
         </fieldset>
-        <label className="encrypt-toggle encrypt-icon-toggle" title="Encrypt">
+        <label
+          className="encrypt-toggle encrypt-icon-toggle"
+          title="Encrypt"
+          data-tip={
+            draft.encrypted ? "Encryption on" : "Encrypt in your browser"
+          }
+        >
           <input
             type="checkbox"
             checked={draft.encrypted}
@@ -575,6 +678,13 @@ function LifetimeButton({
     <button
       type="button"
       className={selected === lifetime ? "selected" : undefined}
+      data-tip={
+        lifetime === "once"
+          ? "Delete after one reveal"
+          : { "1h": "One hour", "24h": "One day", "72h": "Three days" }[
+              lifetime
+            ]
+      }
       aria-pressed={selected === lifetime}
       onClick={() => onSelect(lifetime)}
     >
@@ -608,6 +718,7 @@ function PasteViewer({
   >("loading");
   const [decryptedPayload, setDecryptedPayload] =
     useState<EncryptedPlaintextPayload>();
+  const [viewerLink, setViewerLink] = useState<string>();
   const [keyInput, setKeyInput] = useState("");
   const [keyError, setKeyError] = useState(false);
   const [burnEncrypted, setBurnEncrypted] = useState(false);
@@ -636,6 +747,7 @@ function PasteViewer({
     }
     const controller = new AbortController();
     setPaste(undefined);
+    setViewerLink(undefined);
     setDecryptedPayload(undefined);
     setBurnEncrypted(false);
     setKeyInput("");
@@ -650,6 +762,7 @@ function PasteViewer({
         }
         setPaste(result);
         if (!("envelope" in result)) {
+          setViewerLink(new URL("/" + slug, location.origin).href);
           setState("ready");
           return;
         }
@@ -659,6 +772,9 @@ function PasteViewer({
             .then((payload) => {
               if (controller.signal.aborted) return;
               setDecryptedPayload(payload);
+              setViewerLink(
+                withKeyFragment(new URL("/" + slug, location.origin).href, key),
+              );
               setState("ready");
             })
             .catch(() => {
@@ -834,7 +950,7 @@ function PasteViewer({
         <p>Opening this paste will permanently destroy the server copy.</p>
         {burnEncrypted ? (
           <>
-            <p>0xbin cannot verify this key before the paste is consumed.</p>
+            <p>Faintly cannot verify this key before the paste is consumed.</p>
             <label className="sr-only" htmlFor="burn-decryption-key">
               Paste decryption key
             </label>
@@ -879,6 +995,12 @@ function PasteViewer({
             void decryptPayload(paste.envelope, key)
               .then((payload) => {
                 setDecryptedPayload(payload);
+                setViewerLink(
+                  withKeyFragment(
+                    new URL("/" + slug, location.origin).href,
+                    key,
+                  ),
+                );
                 setState("ready");
               })
               .catch(() => {
@@ -1003,7 +1125,24 @@ function PasteViewer({
             <ActionButton label="Search" onClick={toggleSearch}>
               <SearchIcon />
             </ActionButton>
-            <ActionButton label="Copy" onClick={() => void copyContent()}>
+            {viewerLink && (
+              <ActionButton
+                label="Copy link"
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(viewerLink);
+                    onStatus("Link copied");
+                  } catch {
+                    onStatus("Could not copy link");
+                  }
+                }}
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M10 13a5 5 0 0 0 7 0l4-4a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7 0l-4 4a5 5 0 0 0 7 7l2-2" />
+                </svg>
+              </ActionButton>
+            )}
+            <ActionButton label="Copy text" onClick={() => void copyContent()}>
               <CopyIcon />
             </ActionButton>
             {"payload" in paste ? (
@@ -1245,7 +1384,7 @@ function ActionButton({
       type="button"
       disabled={disabled}
       aria-label={label}
-      title={label}
+      data-tip={label}
       onClick={onClick}
     >
       {children}
@@ -1355,13 +1494,6 @@ function safeFilename(title: string, slug: string): string {
   return `${base || slug}.txt`;
 }
 
-function LogoIcon() {
-  return (
-    <svg viewBox="0 0 32 32" aria-hidden="true">
-      <path d="M7 8h18M12 8V5.5h8V8M9.5 8l1.2 17.5h10.6L22.5 8M13.5 13l5 7M18.5 13l-5 7" />
-    </svg>
-  );
-}
 function SunIcon() {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true">

@@ -29,7 +29,7 @@ var ErrServerClosed = http.ErrServerClosed
 
 const (
 	hostedDomain           = "0xbin.app"
-	defaultPageTitle       = "0xbin — Ephemeral Paste Service"
+	defaultPageTitle       = "Faintly — Temporary text and code sharing"
 	defaultPageDescription = "Create temporary text and code pastes with memorable links, automatic expiry, and optional client-side encryption."
 )
 
@@ -50,9 +50,9 @@ var homepageSEO = publicPageSEO{
 }
 
 var hostedPublicPages = []publicPageSEO{
-	{Path: "/about", Title: "Who & Why — 0xbin", Description: "Meet the independent maintainer behind 0xbin and learn why the project uses short expiry, memorable links, and optional browser-side encryption."},
-	{Path: "/terms", Title: "Terms & Conditions — 0xbin", Description: "Terms, acceptable-use rules, and security guidance for the hosted 0xbin temporary paste service."},
-	{Path: "/privacy", Title: "Privacy & Reports — 0xbin", Description: "How the hosted 0xbin service handles information, privacy requests, and reports of misuse."},
+	{Path: "/about", Title: "Who & Why — Faintly", Description: "Meet the independent maintainer behind Faintly and learn why the project uses short expiry, memorable links, and optional browser-side encryption."},
+	{Path: "/terms", Title: "Terms & Conditions — Faintly", Description: "Terms, acceptable-use rules, and security guidance for the hosted Faintly temporary paste service."},
+	{Path: "/privacy", Title: "Privacy & Reports — Faintly", Description: "How the hosted Faintly service handles information, privacy requests, and reports of misuse."},
 }
 
 // Server owns the configured HTTP server lifecycle.
@@ -355,7 +355,7 @@ func injectPageSEO(contents []byte, canonicalURL string, page publicPageSEO) []b
 		}{
 			Context:             "https://schema.org",
 			Type:                "WebApplication",
-			Name:                "0xbin",
+			Name:                "Faintly",
 			URL:                 canonicalURL,
 			Description:         "An ephemeral paste service with memorable links, automatic expiry, and optional client-side encryption.",
 			ApplicationCategory: "DeveloperApplication",

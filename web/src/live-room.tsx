@@ -1311,7 +1311,7 @@ export function LiveRoomWorkspace({
     ).toString();
     try {
       await navigator.clipboard.writeText(url);
-      onStatus("LiveBin room link copied");
+      onStatus("Faintly Live room link copied");
     } catch {
       onStatus("Could not copy the room link");
     }

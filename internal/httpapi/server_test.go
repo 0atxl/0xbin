@@ -19,9 +19,9 @@ import (
 const testIndexHTML = `<html lang="en" data-hosted-service="false" data-live-enabled="true"><head>
 <meta name="description" content="Create temporary text and code pastes with memorable links, automatic expiry, and optional client-side encryption." />
 <meta name="robots" content="index, follow" />
-<meta property="og:title" content="0xbin — Ephemeral Paste Service" />
+<meta property="og:title" content="Faintly — Temporary text and code sharing" />
 <!-- OXBIN_RUNTIME_SEO -->
-<title>0xbin — Ephemeral Paste Service</title>
+<title>Faintly — Temporary text and code sharing</title>
 </head><body><div id="root"></div></body></html>`
 
 func TestHealthEndpoints(t *testing.T) {
