@@ -107,7 +107,7 @@ async function createPaste(page, content, options = {}) {
       })
       .click();
   }
-  if (options.encrypted) await page.getByTitle("Encrypt").click();
+  if (options.encrypted) await page.locator(".encrypt-icon-toggle").click();
   await page.getByRole("button", { name: "Create", exact: true }).click();
   await page.waitForURL((url) => url.pathname !== "/");
   return page.url();
@@ -226,13 +226,19 @@ try {
   );
   assert.equal(
     await page
-      .getByTitle("Encrypt")
+      .locator(".encrypt-icon-toggle")
       .evaluate((control) => Math.round(control.getBoundingClientRect().width)),
     32,
     "paste encryption should use the compact icon-only control",
   );
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.getByTitle("Encrypt").click();
+  await page.locator(".encrypt-icon-toggle").hover();
+  await page
+    .locator(".control-tip")
+    .filter({ hasText: "Encrypt in your browser" })
+    .waitFor();
+  assert.equal(await page.locator("[title]").count(), 0);
+  await page.locator(".encrypt-icon-toggle").click();
   await expectVisible(page, "The key stays in the copied link.");
   await assert.equal(
     await page
@@ -346,6 +352,91 @@ try {
     0,
     "validation should use the notification stack instead of bottom text",
   );
+
+  progress(
+    "checking Markdown preview, clipboard, download and untrusted markup",
+  );
+  await page.goto(webOrigin);
+  const md = [
+    "# Notes",
+    "",
+    "- [x] Ready",
+    "",
+    "```js",
+    "const n = 1;",
+    "```",
+    "",
+    "![External](https://example.invalid/image.png)",
+    "",
+    "[unsafe](javascript:alert)",
+    "",
+    '<img src="https://example.invalid/image.png" onerror="alert(1)">',
+  ].join("\n");
+  const button = (name) => page.getByRole("button", { name, exact: true });
+  await button("Plain text").click();
+  await button("Markdown").click();
+  await page.locator(".cm-content").fill(md);
+  await button("Split Markdown view").click();
+  const preview = page.getByRole("region", { name: "Rendered Markdown" });
+  await preview.getByRole("heading", { name: "Notes" }).waitFor();
+  assert.equal(await preview.locator("img, script, a").count(), 0);
+  await preview.locator("pre code span").first().waitFor();
+  const divider = page.getByRole("separator", {
+    name: "Resize Markdown panes",
+  });
+  await divider.press("ArrowRight");
+  assert.equal(await divider.getAttribute("aria-valuenow"), "55");
+  await button("Copy code").click();
+  assert.equal(
+    await page.evaluate(() => navigator.clipboard.readText()),
+    "const n = 1;",
+  );
+  await page.setViewportSize({ width: 375, height: 812 });
+  await divider.waitFor({ state: "hidden" });
+  await page.keyboard.press("Control+Shift+v");
+  await preview.waitFor();
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await button("Markdown source").click();
+  await page.getByPlaceholder("Untitled paste").fill("notes.md");
+  await page.locator(".encrypt-icon-toggle").click();
+  await button("Create").click();
+  await page.waitForURL((url) => url.pathname !== "/");
+  await preview.getByRole("heading", { name: "Notes" }).waitFor();
+  assert.equal(await page.locator(".cm-content").isVisible(), false);
+  await button("Copy text").click();
+  assert.equal(await page.evaluate(() => navigator.clipboard.readText()), md);
+  const download = page.waitForEvent("download");
+  await button("Download").click();
+  assert.equal((await download).suggestedFilename(), "notes.md");
+  await button("Search").click();
+  await page.locator(".cm-content").waitFor();
+
+  progress("checking independent Markdown views in a live room");
+  await page.goto(webOrigin + "/live");
+  await button("Plain text").click();
+  await button("Markdown").click();
+  await page.locator(".cm-content").fill("# First draft");
+  await button("Split Markdown view").click();
+  await button("Create").click();
+  await page.waitForURL((url) => url.pathname.startsWith("/live/"));
+  await expectLiveConnected(page);
+  await page.locator(".md-divider").waitFor();
+  const readerContext = await browser.newContext({
+    viewport: { width: 375, height: 740 },
+  });
+  const reader = await readerContext.newPage();
+  await reader.goto(page.url());
+  await expectLiveConnected(reader);
+  await reader
+    .getByRole("button", { name: "Markdown preview", exact: true })
+    .click();
+  await reader.getByRole("heading", { name: "First draft" }).waitFor();
+  await page.locator(".live-code-editor .cm-content").fill("# Updated draft");
+  await reader.getByRole("heading", { name: "Updated draft" }).waitFor();
+  assert.equal(await page.locator(".md-divider").isVisible(), true);
+  assert.equal(await reader.locator(".cm-content").isVisible(), false);
+  await readerContext.close();
+  await button("Markdown source").click();
 
   progress("checking LiveBin room, tabs, collaboration, and paste export");
   await page.goto(webOrigin);
@@ -1931,7 +2022,7 @@ try {
   progress("checking protected LiveBin access and hostile text rendering");
   await page.goto(webOrigin);
   await page.getByRole("button", { name: "Open Faintly Live" }).click();
-  await page.getByTitle("Require password").click();
+  await page.locator(".live-password-toggle").click();
   await page.getByRole("button", { name: "Create", exact: true }).click();
   await expectVisible(page, "Password is required.");
   const protectedPassword = page.getByPlaceholder("Password");
