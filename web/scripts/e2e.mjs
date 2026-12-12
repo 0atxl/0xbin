@@ -250,6 +250,28 @@ try {
   );
 
   const hostedPage = await context.newPage();
+  await hostedPage.goto(hostedWebOrigin);
+  await hostedPage.getByRole("link", { name: "New paste" }).waitFor();
+  assert.equal(await hostedPage.locator(".code-editor").count(), 0);
+  await assertNoSeriousAccessibilityIssues(hostedPage, "hosted landing page");
+  await hostedPage.getByRole("link", { name: "New paste" }).click();
+  await hostedPage.waitForURL(hostedWebOrigin + "/app");
+  await hostedPage.getByRole("button", { name: "Try sample" }).click();
+  await hostedPage
+    .locator(".cm-content")
+    .getByText("Hello from Faintly!")
+    .waitFor();
+  await hostedPage.getByRole("button", { name: "Next" }).click();
+  await expectVisible(hostedPage, "Decide who can read it");
+  await hostedPage.getByRole("button", { name: "Next" }).click();
+  await hostedPage.getByRole("button", { name: "Done" }).click();
+  await hostedPage.reload();
+  await hostedPage.locator(".cm-content").waitFor();
+  assert.equal(await hostedPage.locator(".paste-guide").count(), 0);
+  await hostedPage.getByRole("button", { name: "Paste guide" }).click();
+  await expectVisible(hostedPage, "Start with text");
+  await hostedPage.keyboard.press("Escape");
+  await hostedPage.locator(".paste-guide").waitFor({ state: "hidden" });
   await hostedPage.goto(`${hostedWebOrigin}/privacy`);
   await expectVisible(hostedPage, "Privacy & reports");
   await expectVisible(hostedPage, "hello@atulk.me");
@@ -327,7 +349,7 @@ try {
 
   progress("checking LiveBin room, tabs, collaboration, and paste export");
   await page.goto(webOrigin);
-  await page.getByRole("button", { name: "Open LiveBin" }).click();
+  await page.getByRole("button", { name: "Open Faintly Live" }).click();
   const liveCreateTabName = page.getByLabel("Tab name");
   assert.equal(
     await liveCreateTabName.inputValue(),
@@ -1402,7 +1424,7 @@ try {
   );
   await acknowledgementPage.goto(webOrigin);
   await acknowledgementPage
-    .getByRole("button", { name: "Open LiveBin" })
+    .getByRole("button", { name: "Open Faintly Live" })
     .click();
   await acknowledgementPage
     .locator(".live-create-canvas .cm-content")
@@ -1545,7 +1567,9 @@ try {
     },
   );
   await disagreementPage.goto(webOrigin);
-  await disagreementPage.getByRole("button", { name: "Open LiveBin" }).click();
+  await disagreementPage
+    .getByRole("button", { name: "Open Faintly Live" })
+    .click();
   await disagreementPage
     .locator(".live-create-canvas .cm-content")
     .fill("revision");
@@ -1650,7 +1674,9 @@ try {
     },
   );
   await validationPage.goto(webOrigin);
-  await validationPage.getByRole("button", { name: "Open LiveBin" }).click();
+  await validationPage
+    .getByRole("button", { name: "Open Faintly Live" })
+    .click();
   await validationPage
     .locator(".live-create-canvas .cm-content")
     .fill("accepted");
@@ -1703,7 +1729,7 @@ try {
   const stalePage = await staleContext.newPage();
   const staleSocket = await installLiveSocketControl(stalePage);
   await stalePage.goto(webOrigin);
-  await stalePage.getByRole("button", { name: "Open LiveBin" }).click();
+  await stalePage.getByRole("button", { name: "Open Faintly Live" }).click();
   await stalePage.locator(".live-create-canvas .cm-content").fill("base");
   await stalePage.getByRole("button", { name: "Create", exact: true }).click();
   await stalePage.waitForURL((url) => url.pathname.startsWith("/live/"));
@@ -1852,7 +1878,7 @@ try {
     });
   });
   await failedPage.goto(webOrigin);
-  await failedPage.getByRole("button", { name: "Open LiveBin" }).click();
+  await failedPage.getByRole("button", { name: "Open Faintly Live" }).click();
   await failedPage.locator(".live-create-canvas .cm-content").fill("recover");
   await failedPage.getByRole("button", { name: "Create", exact: true }).click();
   await failedPage.waitForURL((url) => url.pathname.startsWith("/live/"));
@@ -1904,7 +1930,7 @@ try {
 
   progress("checking protected LiveBin access and hostile text rendering");
   await page.goto(webOrigin);
-  await page.getByRole("button", { name: "Open LiveBin" }).click();
+  await page.getByRole("button", { name: "Open Faintly Live" }).click();
   await page.getByTitle("Require password").click();
   await page.getByRole("button", { name: "Create", exact: true }).click();
   await expectVisible(page, "Password is required.");
@@ -2092,7 +2118,9 @@ try {
   const reconnectCreatorSocket =
     await installLiveSocketControl(reconnectCreator);
   await reconnectCreator.goto(webOrigin);
-  await reconnectCreator.getByRole("button", { name: "Open LiveBin" }).click();
+  await reconnectCreator
+    .getByRole("button", { name: "Open Faintly Live" })
+    .click();
   await reconnectCreator
     .getByRole("button", { name: "Create", exact: true })
     .click();
@@ -2123,7 +2151,7 @@ try {
   const overflowContext = await browser.newContext();
   const owner = await ownerContext.newPage();
   await owner.goto(webOrigin);
-  await owner.getByRole("button", { name: "Open LiveBin" }).click();
+  await owner.getByRole("button", { name: "Open Faintly Live" }).click();
   await owner
     .locator(".live-create-canvas .cm-content")
     .fill("creator controls coverage");
@@ -2442,7 +2470,7 @@ try {
   });
   await assert.equal(
     await page
-      .getByRole("button", { name: "0xbin: create a new paste" })
+      .getByRole("button", { name: "Faintly: create a new paste" })
       .count(),
     0,
     "key gate should not show application chrome",
@@ -2463,11 +2491,22 @@ try {
   await page.getByRole("button", { name: "Decrypt" }).click();
   await expectVisible(page, secret);
 
+  await page.getByRole("button", { name: "Copy link", exact: true }).click();
+  await expectVisible(page, "Link copied");
+  assert.ok(
+    (await page.evaluate(() => navigator.clipboard.readText())) ===
+      encryptedURL,
+    "copy must include the supplied key",
+  );
   progress("checking burn-after-read flow");
   const burnURL = await createPaste(page, "destroy me", { lifetime: "Once" });
   await expectVisible(page, "View-once paste");
   await page.getByRole("button", { name: "Reveal and destroy" }).click();
   await expectVisible(page, "destroy me");
+  assert.equal(
+    await page.getByRole("button", { name: "Copy link", exact: true }).count(),
+    0,
+  );
   await page.goto(burnURL);
   await expectVisible(page, "Paste unavailable");
 
