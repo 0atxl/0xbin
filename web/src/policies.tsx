@@ -66,7 +66,7 @@ export function HostedMenu({
 
   return (
     <details className="site-menu" ref={detailsRef}>
-      <summary aria-label="Site menu" title="About and policies">
+      <summary aria-label="Site menu" data-tip="About and policies">
         <MenuIcon />
       </summary>
       <nav aria-label="About and policies">
@@ -381,12 +381,13 @@ function PrivacyPage() {
       <section>
         <h2>Browser storage and analytics</h2>
         <p>
-          Faintly stores your theme preference and guide dismissal in local
-          browser storage. For each Faintly Live room, it also stores a random
-          room-scoped participant credential and the last authoritative nickname
-          so normal tabs, reloads, and reopenings represent one participant.
-          Different rooms cannot use that credential to correlate participants.
-          Clearing site data creates a new participant identity.
+          Faintly stores your theme, Markdown view preference and guide
+          dismissal in local browser storage. For each Faintly Live room, it
+          also stores a random room-scoped participant credential and the last
+          authoritative nickname so normal tabs, reloads, and reopenings
+          represent one participant. Different rooms cannot use that credential
+          to correlate participants. Clearing site data creates a new
+          participant identity.
         </p>
         <p>
           Faintly Live room access and creator authority use room-scoped

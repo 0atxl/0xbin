@@ -1,3 +1,4 @@
+import { useMarkdownView } from "./markdown-view";
 import {
   useEffect,
   useMemo,
@@ -1703,6 +1704,13 @@ export function LiveRoomWorkspace({
     (layout) => layout.id === panelLayout,
   )!.count;
   const split = splitEnabled && !narrowWorkspace;
+  const markdown = useMarkdownView(
+    split && documents.some((doc) => doc.language === "markdown")
+      ? "markdown"
+      : activeDocument?.language,
+    false,
+    split,
+  );
   // Reconcile deleted/new documents without changing shared ordering or duplicating views.
   useEffect(() => {
     setPaneDocumentIDs((previous) => {
@@ -1780,6 +1788,7 @@ export function LiveRoomWorkspace({
   function renderEditor(document: LiveRoomDocument) {
     return (
       <WorkspaceEditor
+        mode={document.language === "markdown" ? markdown.mode : "source"}
         key={document.id}
         state={getEditorState(document)}
         language={document.language}
@@ -1843,7 +1852,7 @@ export function LiveRoomWorkspace({
       type="button"
       aria-label="Add tab"
       disabled={structuralDisabled || tabLimitReached}
-      title={
+      data-tip={
         tabLimitReached
           ? `This room is limited to ${initialRoom.maxTabs} tabs`
           : undefined
@@ -1932,7 +1941,7 @@ export function LiveRoomWorkspace({
               className="live-tab-close"
               type="button"
               aria-label={`Delete ${document.name}`}
-              title="Delete tab"
+              data-tip="Delete tab"
               disabled={structuralDisabled || documents.length <= 1}
               onPointerDown={(event) => {
                 if (!active || !tabRenameOpen) return;
@@ -1962,7 +1971,7 @@ export function LiveRoomWorkspace({
                 type="button"
                 className="live-follow-creator"
                 aria-pressed={layoutPreference.followCreator}
-                title={
+                data-tip={
                   layoutPreference.followCreator
                     ? "Following the creator's preset"
                     : "Follow the creator's preset"
@@ -1981,7 +1990,7 @@ export function LiveRoomWorkspace({
               className="action-button live-split-toggle"
               type="button"
               aria-label={split ? "Close split view" : "Split view"}
-              title={split ? "Close split view" : "Split view"}
+              data-tip={split ? "Close split view" : "Split view"}
               aria-pressed={split}
               onClick={toggleSplit}
               disabled={
@@ -2007,7 +2016,7 @@ export function LiveRoomWorkspace({
               className="action-button"
               type="button"
               aria-label="Copy room link"
-              title="Copy link"
+              data-tip="Copy link"
               onClick={() => void copyRoomURL()}
             >
               <LinkIcon />
@@ -2203,7 +2212,7 @@ export function LiveRoomWorkspace({
                   key={layout.id}
                   type="button"
                   aria-label={layout.label}
-                  title={layout.label}
+                  data-tip={layout.label}
                   aria-pressed={panelLayout === layout.id}
                   onClick={() => chooseLayout(layout.id)}
                   disabled={
@@ -2226,7 +2235,7 @@ export function LiveRoomWorkspace({
               <button
                 type="button"
                 aria-label="Reset layout"
-                title="Reset layout"
+                data-tip="Reset layout"
                 onClick={() => {
                   const next = Array.from(
                     { length: 4 },
@@ -2265,6 +2274,7 @@ export function LiveRoomWorkspace({
         )}
         {!split ? (
           <div className="live-room-language-control">
+            {markdown.controls}
             {activeDocument ? (
               <LanguageMenu
                 value={activeDocument.language}
@@ -2308,6 +2318,7 @@ export function LiveRoomWorkspace({
           }}
           onAdd={addDocument}
           onLanguage={(id, language) => updateLanguage(language, id)}
+          markdownControls={markdown.controls}
           renderEditor={renderEditor}
         />
       </section>

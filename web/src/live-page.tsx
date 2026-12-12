@@ -1,3 +1,4 @@
+import { MarkdownSpace, useMarkdownView } from "./markdown-view";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   createLiveAPI,
@@ -71,6 +72,7 @@ function LiveCreateState({
   onCreated,
 }: Extract<LiveRouteProps, { mode: "create" }>) {
   const [draft, setDraft] = useState(initialDraft);
+  const markdown = useMarkdownView(draft.document.language);
   const [usesDefaultDocumentName, setUsesDefaultDocumentName] = useState(
     initialDraft.document.name === defaultLiveDocumentName,
   );
@@ -191,19 +193,22 @@ function LiveCreateState({
             }}
           />
         </label>
+        {markdown.controls}
         <LanguageMenu
           value={draft.document.language}
           onChange={(language) => updateDocument({ language })}
         />
       </div>
 
-      <CodeEditor
-        value={draft.document.content}
-        language={draft.document.language}
-        ariaLabel="Live room content"
-        onChange={(content) => updateDocument({ content })}
-        onSubmit={() => void submit()}
-      />
+      <MarkdownSpace mode={markdown.mode} text={draft.document.content}>
+        <CodeEditor
+          value={draft.document.content}
+          language={draft.document.language}
+          ariaLabel="Live room content"
+          onChange={(content) => updateDocument({ content })}
+          onSubmit={() => void submit()}
+        />
+      </MarkdownSpace>
 
       <footer className="creation-toolbar live-creation-toolbar">
         <div className="toolbar-spacer" />
@@ -254,7 +259,7 @@ function LiveCreateState({
               disabled={!requirePassword}
               aria-label={showPassword ? "Hide password" : "Show password"}
               aria-pressed={showPassword}
-              title={showPassword ? "Hide password" : "Show password"}
+              data-tip={showPassword ? "Hide password" : "Show password"}
               onClick={() => setShowPassword((visible) => !visible)}
             >
               <EyeIcon revealed={showPassword} />
@@ -263,7 +268,7 @@ function LiveCreateState({
               type="button"
               disabled={!requirePassword}
               aria-label="Set password"
-              title="Set password"
+              data-tip="Set password"
               onClick={confirmPassword}
             >
               <CheckIcon />
@@ -272,7 +277,7 @@ function LiveCreateState({
         </div>
         <label
           className="encrypt-toggle live-password-toggle"
-          title="Require password"
+          data-tip="Require password"
         >
           <input
             type="checkbox"

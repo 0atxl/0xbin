@@ -1,3 +1,5 @@
+import { MarkdownSpace, useMarkdownView } from "./markdown-view";
+import { Tooltip } from "./tooltip";
 import {
   lazy,
   Suspense,
@@ -9,8 +11,8 @@ import {
 } from "react";
 import { Compartment, EditorState, type Extension } from "@codemirror/state";
 import { Decoration, EditorView, lineNumbers } from "@codemirror/view";
-import { HighlightStyle, syntaxHighlighting } from "@codemirror/language";
-import { tags } from "@lezer/highlight";
+import { syntaxHighlighting } from "@codemirror/language";
+import { editorHighlightStyle } from "./highlight";
 import {
   createPasteAPI,
   consumePaste,
@@ -67,25 +69,6 @@ type Toast = {
   id: number;
   message: string;
 };
-
-const editorHighlightStyle = HighlightStyle.define([
-  {
-    tag: [tags.keyword, tags.definitionKeyword, tags.operatorKeyword],
-    color: "var(--syntax-keyword)",
-    fontWeight: "600",
-  },
-  {
-    tag: [tags.function(tags.variableName), tags.labelName],
-    color: "var(--syntax-function)",
-  },
-  {
-    tag: [tags.string, tags.special(tags.string)],
-    color: "var(--syntax-string)",
-  },
-  { tag: [tags.number, tags.bool, tags.null], color: "var(--syntax-number)" },
-  { tag: [tags.typeName, tags.className], color: "var(--syntax-type)" },
-  { tag: tags.comment, color: "var(--syntax-comment)", fontStyle: "italic" },
-]);
 
 function currentRoute(hostedService: boolean, liveEnabled: boolean): Route {
   return resolveRoute(window.location.pathname, hostedService, liveEnabled);
@@ -301,7 +284,7 @@ export function App() {
             className="icon-button brand-icon"
             type="button"
             aria-label="Faintly: create a new paste"
-            title="New paste"
+            data-tip="New paste"
             onClick={navigateToNewPaste}
           >
             {route.kind === "landing" && "faintly."}
@@ -324,6 +307,7 @@ export function App() {
                 className="icon-button guide-toggle"
                 type="button"
                 aria-label="Paste guide"
+                data-tip="Paste guide"
                 aria-expanded={!!guide}
                 onClick={() => moveGuide(guide ? 0 : 1)}
               >
@@ -335,6 +319,7 @@ export function App() {
                 className="icon-button guide-toggle"
                 type="button"
                 aria-label="Room guide"
+                data-tip="Room guide"
                 onClick={() =>
                   showStatus(
                     "Create copies the invite link. You can lock editing or save a paste. A password limits entry, but the server can read room text.",
@@ -350,7 +335,7 @@ export function App() {
                 className="header-live-bin"
                 type="button"
                 aria-label="Open Faintly Live"
-                title="Edit together in Faintly Live"
+                data-tip="Edit together in Faintly Live"
                 onClick={handleLiveShare}
               >
                 Live
@@ -360,7 +345,7 @@ export function App() {
               className="icon-button theme-toggle"
               type="button"
               aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}
-              title={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}
+              data-tip={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}
               onClick={toggleTheme}
             >
               {theme === "dark" ? <SunIcon /> : <MoonIcon />}
@@ -432,6 +417,7 @@ export function App() {
         />
       ) : null}
 
+      <Tooltip />
       {statuses.length > 0 ? (
         <div
           className="status-stack"
@@ -480,6 +466,7 @@ function CreationCanvas({
   onDraftChange: (draft: CreateDraft) => void;
 }) {
   const [draft, setDraft] = useState<CreateDraft>(() => initialDraft);
+  const markdown = useMarkdownView(draft.language);
   const [errors, setErrors] = useState<ReturnType<typeof validateDraft>>({});
   const [submitting, setSubmitting] = useState(false);
   const contentBytes = utf8Bytes(draft.content);
@@ -541,18 +528,21 @@ function CreationCanvas({
             onChange={(event) => updateDraft({ title: event.target.value })}
           />
         </label>
+        {markdown.controls}
         <LanguageMenu
           value={draft.language}
           onChange={(language) => updateDraft({ language })}
         />
       </div>
 
-      <CodeEditor
-        value={draft.content}
-        language={draft.language}
-        onChange={(content) => updateDraft({ content })}
-        onSubmit={() => void submit()}
-      />
+      <MarkdownSpace mode={markdown.mode} text={draft.content}>
+        <CodeEditor
+          value={draft.content}
+          language={draft.language}
+          onChange={(content) => updateDraft({ content })}
+          onSubmit={() => void submit()}
+        />
+      </MarkdownSpace>
 
       {!!guide && (
         <Guide
@@ -612,7 +602,7 @@ function CreationCanvas({
         </fieldset>
         <label
           className="encrypt-toggle encrypt-icon-toggle"
-          title="Encrypt"
+
           data-tip={
             draft.encrypted ? "Encryption on" : "Encrypt in your browser"
           }
@@ -819,6 +809,10 @@ function PasteViewer({
 
   const payload =
     paste && "payload" in paste ? paste.payload : decryptedPayload;
+  const markdown = useMarkdownView(payload?.language, true);
+  useEffect(() => {
+    if (markdown.mode === "preview" && searchOpen) closeSearch();
+  }, [markdown.mode, searchOpen]);
   const matches = useMemo(
     () => (payload ? findSearchMatches(payload.content, query) : []),
     [payload, query],
@@ -840,6 +834,7 @@ function PasteViewer({
       : false;
 
   function focusSearch() {
+    markdown.select("source");
     setSearchOpen(true);
     window.setTimeout(() => searchRef.current?.focus(), 0);
   }
@@ -883,7 +878,7 @@ function PasteViewer({
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = safeFilename(payload.title, paste.slug);
+    link.download = safeFilename(payload.title, paste.slug, payload.language);
     link.click();
     URL.revokeObjectURL(url);
   }
@@ -1020,7 +1015,7 @@ function PasteViewer({
             placeholder="Decryption key here"
             onChange={(event) => setKeyInput(event.target.value)}
           />
-          <button type="submit" aria-label="Decrypt" title="Decrypt">
+          <button type="submit" aria-label="Decrypt" data-tip="Decrypt">
             <ArrowIcon />
           </button>
         </form>
@@ -1080,7 +1075,7 @@ function PasteViewer({
                       className="search-clear"
                       type="button"
                       aria-label="Clear search"
-                      title="Clear search"
+                      data-tip="Clear search"
                       onClick={() => {
                         setActiveMatch(0);
                         setQuery("");
@@ -1122,6 +1117,7 @@ function PasteViewer({
             </div>
           ) : null}
           <div className="viewer-action-icons">
+            {markdown.controls}
             <ActionButton label="Search" onClick={toggleSearch}>
               <SearchIcon />
             </ActionButton>
@@ -1152,7 +1148,7 @@ function PasteViewer({
                 target="_blank"
                 rel="noreferrer"
                 aria-label="Open raw paste"
-                title="Raw"
+                data-tip="Raw"
               >
                 <RawIcon />
               </a>
@@ -1174,12 +1170,14 @@ function PasteViewer({
       ) : null}
 
       <div className="paste-content">
-        <ReadonlyPasteViewer
-          content={payload.content}
-          language={payload.language}
-          matches={matches}
-          activeMatch={visibleActiveMatch}
-        />
+        <MarkdownSpace mode={markdown.mode} text={payload.content}>
+          <ReadonlyPasteViewer
+            content={payload.content}
+            language={payload.language}
+            matches={matches}
+            activeMatch={visibleActiveMatch}
+          />
+        </MarkdownSpace>
       </div>
     </main>
   );
@@ -1445,14 +1443,14 @@ function StatusToast({
       aria-live="polite"
       style={{ "--toast-duration": `${durationMs}ms` } as React.CSSProperties}
     >
-      <span className="toast-message" title={message}>
+      <span className="toast-message" data-tip={message}>
         {message}
       </span>
       <button
         className="toast-close"
         type="button"
         aria-label="Dismiss notification"
-        title="Dismiss"
+        data-tip="Dismiss"
         onClick={onDismiss}
       >
         ×
@@ -1484,14 +1482,14 @@ function formatBytes(bytes: number): string {
   return bytes < 1024 ? `${bytes} B` : `${(bytes / 1024).toFixed(1)} KiB`;
 }
 
-function safeFilename(title: string, slug: string): string {
-  const base = title
+function safeFilename(title: string, slug: string, language: string): string {
+  const base = (language === "markdown" ? title.replace(/\.md$/i, "") : title)
     .trim()
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "")
     .slice(0, 60);
-  return `${base || slug}.txt`;
+  return `${base || slug}.${language === "markdown" ? "md" : "txt"}`;
 }
 
 function SunIcon() {

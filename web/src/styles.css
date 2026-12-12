@@ -2386,12 +2386,6 @@ svg {
   background: var(--background);
 }
 
-.live-editor-pane > .live-code-editor {
-  flex: 1;
-  min-height: 0;
-  height: auto;
-}
-
 .live-pane-heading {
   display: flex;
   align-items: center;
@@ -2848,33 +2842,31 @@ svg {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
 }
-[data-tip] {
-  position: relative;
-}
-[data-tip]:is(:hover, :focus-visible, :has(:focus-visible))::after {
-  content: attr(data-tip);
-  position: absolute;
-  bottom: calc(100% + 8px);
-  right: 0;
-  z-index: 25;
-  background: var(--text-primary);
-  color: var(--background);
-  padding: 7px 10px;
-  font: 12px var(--font-ui);
-  white-space: nowrap;
+.control-tip {
+  position: fixed;
+  z-index: 1000;
+  max-width: min(260px, calc(100vw - 16px));
+  overflow-wrap: anywhere;
+  background: var(--surface-raised);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+  box-shadow: 0 3px 12px #0002;
+  padding: 6px 9px;
+  font: 12px/1.4 var(--font-ui);
   border-radius: 6px;
   pointer-events: none;
 }
-.viewer-actions [data-tip]::after {
-  bottom: auto;
-  top: calc(100% + 4px);
+@media (prefers-reduced-motion: no-preference) {
+  .control-tip {
+    animation: tip-in 120ms ease-out;
+  }
+  @keyframes tip-in {
+    from {
+      opacity: 0;
+    }
+  }
 }
 @media (max-width: 700px) {
-  .viewer-action-icons [data-tip]:nth-child(-n + 2)::after,
-  .lifetime-selector button[data-tip]::after {
-    right: auto;
-    left: 0;
-  }
   .paste-guide {
     padding: 12px;
     margin: 6px 16px 10px;

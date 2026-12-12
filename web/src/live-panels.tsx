@@ -28,6 +28,7 @@ export function LivePanels({
   onSwap,
   onAdd,
   onLanguage,
+  markdownControls,
   renderEditor,
 }: {
   layout: LivePanelLayout | "single";
@@ -42,6 +43,7 @@ export function LivePanels({
   onSwap: (source: number, target: number) => void;
   onAdd: (pane: number) => void;
   onLanguage: (documentID: string, language: string) => void;
+  markdownControls: ReactNode;
   renderEditor: (document: LiveRoomDocument) => ReactNode;
 }) {
   // Keep each preset's dimensions when switching layouts or returning to one editor.
@@ -139,7 +141,7 @@ export function LivePanels({
             type="button"
             className="live-pane-move"
             aria-label={`Move pane ${index + 1}`}
-            title="Drag to swap panes. Arrow keys move the pane."
+            data-tip="Drag to swap panes. Arrow keys move the pane."
             onPointerDown={(event) => {
               if (event.button !== 0) return;
               pointer.current = {
@@ -200,6 +202,7 @@ export function LivePanels({
             options={documents.map((item) => [item.id, item.name])}
             onChange={(value) => onSelect(index, value)}
           />
+          {document?.language === "markdown" && markdownControls}
           {document ? (
             <PaneMenu
               kind="language"
