@@ -116,7 +116,7 @@ export function terrain(canvas: HTMLCanvasElement, day: boolean) {
         );
     }
   }
-  // Normalized ridges, farthest first. Cache the landscape and animate only light and water.
+  // Normalized ridges, farthest first. Cache the landscape beneath the animated sky and water.
   const points = [
     [
       [0, 0.51],
@@ -337,7 +337,47 @@ export function terrain(canvas: HTMLCanvasElement, day: boolean) {
         color,
         a * (0.6 + 0.39 * Math.cos(t * 1.6 + i)),
       );
-    if (!day) {
+    if (day) {
+      // Clouds drift slowly behind the flock. Wrap individual banks beyond the canvas.
+      for (let bank = 0; bank < 4; bank++) {
+        const x = X + W * (((bank * 0.33 + t * 0.009) % 1.3) - 0.15);
+        const y = top + H * (0.16 + 0.045 * bank);
+        for (let j = 0; j < 36; j++) {
+          const offset = rnd(j, bank + 1) - 0.5;
+          glyph(
+            scene,
+            choose("~_-=.", rnd(j, 91)),
+            x + offset * W * 0.23,
+            y - (1 - 4 * offset * offset) * rnd(j, 51) * H * 0.04,
+            "#b55e35",
+            0.12 + 0.25 * rnd(j, 13),
+          );
+        }
+      }
+      // Stagger the wingbeats and glide out of sight before the next pass.
+      const progress = (t / 23 + 0.53) % 1;
+      const flight = X + W * (progress * 1.4 - 0.12);
+      const altitude =
+        top + H * (0.37 - 0.14 * progress + 0.024 * Math.sin(t * 0.65));
+      const spread = Math.min(32, W * 0.041);
+      for (let i = 0; i < 8; i++) {
+        const rank = Math.ceil(i / 2);
+        const x = flight - rank * spread + Math.sin(t * 0.7 + i) * 3;
+        const y =
+          altitude +
+          (i % 2 ? 1 : -1) * rank * spread * 0.46 +
+          Math.sin(t * 1.4 + i) * 2;
+        const beat = Math.sin(t * 5 + i * 1.71);
+        glyph(
+          scene,
+          beat > 0.52 ? "\\/" : beat < -0.52 ? "/\\" : "~~",
+          x,
+          y,
+          "#74362d",
+          0.92 - 0.08 * rank,
+        );
+      }
+    } else {
       const px = X + W * (0.498 + 0.057 * Math.cos(t * 0.185 + 0.6)),
         py = top + H * (0.295 + 0.052 * Math.sin(t * 0.185 + 0.6));
       const tail = Math.min(W * 0.43, H * 1.19);

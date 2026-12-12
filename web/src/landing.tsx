@@ -66,6 +66,7 @@ function Landscape({ day }: { day: boolean }) {
           className="icon-button"
           type="button"
           onClick={() => setPaused(!paused)}
+          data-tip={paused ? "Play landscape" : "Pause landscape"}
           aria-label={paused ? "Play landscape" : "Pause landscape"}
         >
           <svg viewBox="0 0 20 20" aria-hidden="true">
