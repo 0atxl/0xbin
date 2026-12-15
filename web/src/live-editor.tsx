@@ -7,7 +7,9 @@ import {
   StateEffect,
   StateField,
   type ChangeDesc,
+  type Extension,
 } from "@codemirror/state";
+import { isFileDrag } from "./file-import";
 import { collab, getSyncedVersion, sendableUpdates } from "@codemirror/collab";
 import {
   defaultKeymap,
@@ -348,9 +350,13 @@ function clampPosition(position: number, length: number): number {
   );
 }
 
+export const liveLanguageCompartment = new Compartment();
+export const liveReadOnlyCompartment = new Compartment();
+
 export function makeLiveEditorState(
   document: LiveRoomDocument,
   clientID: string,
+  options?: { language?: Extension; readOnly?: boolean },
 ): EditorState {
   return EditorState.create({
     doc: document.content,
@@ -367,7 +373,20 @@ export function makeLiveEditorState(
       syntaxHighlighting(editorHighlightStyle, { fallback: true }),
       EditorState.tabSize.of(editorIndentColumns),
       indentUnit.of(" ".repeat(editorIndentColumns)),
+      liveLanguageCompartment.of(options?.language ?? []),
+      liveReadOnlyCompartment.of(
+        EditorState.readOnly.of(options?.readOnly ?? false),
+      ),
       EditorView.contentAttributes.of({ "aria-label": "Live room content" }),
+      EditorView.domEventHandlers({
+        drop(event) {
+          if (isFileDrag(event.dataTransfer)) {
+            event.preventDefault();
+            return true;
+          }
+          return false;
+        },
+      }),
       keymap.of([
         { key: "Tab", run: insertTab },
         { key: "Shift-Tab", run: indentLess },
@@ -376,6 +395,19 @@ export function makeLiveEditorState(
         ...defaultKeymap,
       ]),
     ],
+  });
+}
+
+export function rebaseLiveEditorState(
+  previousState: EditorState,
+  document: LiveRoomDocument,
+  clientID: string,
+): EditorState {
+  const language = liveLanguageCompartment.get(previousState) as
+    Extension | undefined;
+  return makeLiveEditorState(document, clientID, {
+    language: language ?? [],
+    readOnly: previousState.readOnly,
   });
 }
 
@@ -403,8 +435,6 @@ export function LiveCollaborativeEditor({
   previewing.current = mode !== "source";
   const host = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | undefined>(undefined);
-  const languageCompartment = useRef(new Compartment());
-  const readOnlyCompartment = useRef(new Compartment());
   const stateChangeRef = useRef(onStateChange);
   const selectionChangeRef = useRef(onSelectionChange);
   const viewReadyRef = useRef(onViewReady);
@@ -415,12 +445,7 @@ export function LiveCollaborativeEditor({
   useEffect(() => {
     if (!host.current) return;
     const view = new EditorView({
-      state: state.update({
-        effects: StateEffect.appendConfig.of([
-          languageCompartment.current.of([]),
-          readOnlyCompartment.current.of(EditorState.readOnly.of(readOnly)),
-        ]),
-      }).state,
+      state,
       parent: host.current,
       dispatchTransactions: (transactions, currentView) => {
         currentView.update(transactions);
@@ -454,7 +479,7 @@ export function LiveCollaborativeEditor({
     const view = viewRef.current;
     if (!view) return;
     view.dispatch({
-      effects: readOnlyCompartment.current.reconfigure(
+      effects: liveReadOnlyCompartment.reconfigure(
         EditorState.readOnly.of(readOnly),
       ),
     });
@@ -465,7 +490,7 @@ export function LiveCollaborativeEditor({
     void loadEditorLanguage(language).then((extension) => {
       if (!active || !viewRef.current) return;
       viewRef.current.dispatch({
-        effects: languageCompartment.current.reconfigure(extension),
+        effects: liveLanguageCompartment.reconfigure(extension),
       });
     });
     return () => {

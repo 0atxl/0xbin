@@ -28,7 +28,7 @@ export function LivePanels({
   onSwap,
   onAdd,
   onLanguage,
-  markdownControls,
+  renderMarkdownControls,
   renderEditor,
 }: {
   layout: LivePanelLayout | "single";
@@ -43,7 +43,7 @@ export function LivePanels({
   onSwap: (source: number, target: number) => void;
   onAdd: (pane: number) => void;
   onLanguage: (documentID: string, language: string) => void;
-  markdownControls: ReactNode;
+  renderMarkdownControls?: (document: LiveRoomDocument) => ReactNode;
   renderEditor: (document: LiveRoomDocument) => ReactNode;
 }) {
   // Keep each preset's dimensions when switching layouts or returning to one editor.
@@ -107,6 +107,11 @@ export function LivePanels({
 
   function pane(index: number) {
     const document = documents.find((item) => item.id === paneIDs[index]);
+    const otherPaneBadges = new Map<string, string>();
+    for (let i = 0; i < count; i += 1) {
+      if (i !== index && paneIDs[i])
+        otherPaneBadges.set(paneIDs[i], `P${i + 1}`);
+    }
     return (
       <motion.section
         initial={false}
@@ -194,24 +199,31 @@ export function LivePanels({
               ))}
             </svg>
           </button>
+          <span className="live-pane-index" aria-hidden="true">
+            {index + 1}
+          </span>
           <PaneMenu
             kind="document"
             label={`Document in pane ${index + 1}`}
             value={document?.id ?? ""}
             placeholder="Choose a document"
             options={documents.map((item) => [item.id, item.name])}
+            badges={otherPaneBadges}
             onChange={(value) => onSelect(index, value)}
           />
-          {document?.language === "markdown" && markdownControls}
           {document ? (
-            <PaneMenu
-              kind="language"
-              label={`Language for ${document.name}`}
-              value={document.language}
-              options={languages}
-              disabled={structuralDisabled}
-              onChange={(value) => onLanguage(document.id, value)}
-            />
+            <div className="live-pane-controls">
+              {document.language === "markdown" &&
+                renderMarkdownControls?.(document)}
+              <PaneMenu
+                kind="language"
+                label={`Language for ${document.name}`}
+                value={document.language}
+                options={languages}
+                disabled={structuralDisabled}
+                onChange={(value) => onLanguage(document.id, value)}
+              />
+            </div>
           ) : null}
         </div>
         {document ? (
@@ -404,6 +416,7 @@ function PaneMenu({
   value,
   placeholder,
   options,
+  badges,
   disabled,
   onChange,
 }: {
@@ -412,6 +425,7 @@ function PaneMenu({
   value: string;
   placeholder?: string;
   options: readonly (readonly [string, string])[];
+  badges?: ReadonlyMap<string, string>;
   disabled?: boolean;
   onChange: (value: string) => void;
 }) {
@@ -442,7 +456,7 @@ function PaneMenu({
         window.innerHeight - 8,
         (pane?.bottom ?? window.innerHeight) - 4,
       );
-      const width = Math.min(kind === "language" ? 140 : 160, right - left);
+      const width = Math.min(kind === "language" ? 144 : 188, right - left);
       const below = Math.max(0, bottom - rect.bottom - 4);
       const above = Math.max(0, rect.top - top - 4);
       const height = Math.min(menu.current?.scrollHeight ?? 244, 244);
@@ -537,8 +551,14 @@ function PaneMenu({
               className="live-pane-menu"
               style={position}
               onBlur={(event) => {
-                if (!event.currentTarget.contains(event.relatedTarget))
-                  setOpen(false);
+                const next = event.relatedTarget;
+                if (
+                  next instanceof Node &&
+                  (event.currentTarget.contains(next) ||
+                    trigger.current?.contains(next))
+                )
+                  return;
+                setOpen(false);
               }}
               onKeyDown={(event) => {
                 if (event.key === "Escape" || event.key === "Tab") {
@@ -600,7 +620,15 @@ function PaneMenu({
                   }}
                 >
                   <span>{text}</span>
-                  {key === value ? <span aria-hidden="true">✓</span> : null}
+                  {key === value ? (
+                    <span className="live-pane-option-check" aria-hidden="true">
+                      ✓
+                    </span>
+                  ) : badges?.get(key) ? (
+                    <span className="live-pane-option-badge" aria-hidden="true">
+                      {badges.get(key)}
+                    </span>
+                  ) : null}
                 </button>
               ))}
             </div>,

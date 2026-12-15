@@ -325,6 +325,7 @@ refine implementation detail when they are available.
   keyboard-accessible descriptions and feedback on touch devices.
 
 - Empty, editing, validating, encrypting, submitting, success, and failure states
+- Local open-file and drag-and-drop import for supported text/code file types, populating title, language, and content within size limits
 - Size counter and clear limit feedback
 - Keyboard-accessible controls and logical focus order
 - Encryption explanation that says the key is part of the copied fragment URL and never sent to the server
@@ -335,13 +336,16 @@ refine implementation detail when they are available.
 
 ### 8.2 Viewer state
 
-- Offer Markdown source, rendered preview and a resizable split with linked
-  scrolling on wide screens. Narrow screens use one view at a time. Remember
-  editing preferences locally. Shared Markdown opens rendered after any
-  required reveal or decryption. Copy, search and .md download use the source.
-- Render headings, lists, tasks, links, tables, quotes and code blocks with
-  individual copy actions. Treat HTML as text and show image descriptions
-  without fetching URLs. Live participants can choose views independently.
+- Offer Markdown source, rendered preview and a resizable split with
+  line-anchored linked scrolling on wide screens. Narrow screens use one view at
+  a time. Remember editing preferences locally. Shared Markdown opens rendered
+  after any required reveal or decryption. Copy, search and .md download use the
+  source.
+- Render headings, lists, tasks, links, tables, quotes, safe local KaTeX math
+  (`$...$` and `$$...$$`), and syntax-highlighted code blocks (both while
+  editing and in preview) with individual copy actions. Treat HTML as text and
+  show image descriptions without fetching URLs. Live participants can choose
+  views independently.
 
 - Loading, plaintext-ready, encrypted-key-required, decrypting, decrypted-ready, burn-confirmation, not-found, and service-error states
 - Copy success announced without relying only on color or animation
@@ -362,6 +366,9 @@ refine implementation detail when they are available.
 - Remote cursors and selections remain subtle and do not cover editor content
 - Live screens contain functional labels and concise state copy only; no
   architecture, maturity, encryption, or collaboration slogans are added
+- Editable connected participants can open or drag-and-drop supported text/code
+  files (including LaTeX `.tex`, `.latex`, `.bib`) into an open room to add them
+  as new tabs within room tab and byte limits.
 
 - Desktop workspaces offer two-column, two-row, three-column, and four-pane
   grid presets. Dividers follow the pane boundaries and support pointer and
@@ -372,12 +379,15 @@ refine implementation detail when they are available.
   mode enabled and never changes another participant’s sizes. Pane assignments,
   focus, scrolling, and divider sizes remain personal. The last creator preset
   survives the creator leaving, reconnects, and service restarts through expiry.
-- Split mode replaces the global tab strip with a compact Documents menu for
-  renaming, deleting, and keyboard-reordering shared tabs. A fixed + button in
-  the toolbar creates tabs. Each pane has compact, themed document and language
-  menus with keyboard navigation. Pane menus stay within their split boundaries;
-  all workspace dropdowns dismiss when clicking outside. Empty panes can create
-  a new tab.
+- Both single-editor and split modes share one compact horizontal tab strip
+  with subtle pane numbers on visible tabs, drag and keyboard reordering, and
+  inline `+` and open-file controls beside the strip. Clicking a visible tab
+  focuses its pane (or renames it when already active); clicking a hidden tab
+  loads it into the focused pane. Layout presets and reset sit grouped to the
+  right in split mode. Each pane has compact, themed document and language
+  menus with keyboard navigation and badges indicating documents already open
+  in other panes. Pane menus stay within their split boundaries; all workspace
+  dropdowns dismiss when clicking outside. Empty panes can create a new tab.
 - Reset layout restores preset dimensions and shared document order locally,
   keeping the focused document visible. Pane drags settle with spring motion;
   dividers released within two percentage points of the preset ratio snap to it.

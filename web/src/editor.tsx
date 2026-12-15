@@ -5,6 +5,7 @@ import {
   historyKeymap,
   indentLess,
   insertTab,
+  isolateHistory,
 } from "@codemirror/commands";
 import {
   EditorView,
@@ -26,6 +27,7 @@ import {
   loadEditorLanguage,
 } from "./languages";
 import { editorHistoryExtensions } from "./editor-history";
+import { isFileDrag } from "./file-import";
 
 export function LanguageMenu({
   value,
@@ -184,6 +186,15 @@ export function CodeEditor({
             EditorView.contentAttributes.of({
               "aria-label": ariaLabel,
             }),
+            EditorView.domEventHandlers({
+              drop(event) {
+                if (isFileDrag(event.dataTransfer)) {
+                  event.preventDefault();
+                  return true;
+                }
+                return false;
+              },
+            }),
             keymap.of([
               {
                 key: "Mod-Enter",
@@ -219,9 +230,10 @@ export function CodeEditor({
 
   useEffect(() => {
     const editor = view.current;
-    if (editor && !editor.state.doc.length && value) {
+    if (editor && value !== editor.state.doc.toString()) {
       editor.dispatch({
         changes: { from: 0, to: editor.state.doc.length, insert: value },
+        annotations: isolateHistory.of("full"),
       });
     }
   }, [value]);

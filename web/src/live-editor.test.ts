@@ -1,10 +1,13 @@
-import { ChangeSet } from "@codemirror/state";
+import { ChangeSet, EditorState } from "@codemirror/state";
 import { receiveUpdates } from "@codemirror/collab";
 import { describe, expect, it } from "vitest";
 import {
+  liveLanguageCompartment,
   livePresenceSelection,
+  liveReadOnlyCompartment,
   makeLiveEditorState,
   mapRemoteCursors,
+  rebaseLiveEditorState,
   reconcileRemoteCursors,
   type RemoteCursor,
 } from "./live-editor";
@@ -119,5 +122,43 @@ describe("remote cursor mapping", () => {
     expect(reconcileRemoteCursors([cursor(5)], [existing], synced)[0]).toEqual(
       existing,
     );
+  });
+
+  it("preserves language and readOnly compartments across snapshot rebase", () => {
+    const customLang = EditorState.tabSize.of(2);
+    const initial = makeLiveEditorState(
+      {
+        id: "main",
+        name: "main",
+        language: "go",
+        content: "package main",
+        revision: 1,
+        position: 0,
+      },
+      "client",
+      { language: customLang, readOnly: true },
+    );
+
+    const rebased = rebaseLiveEditorState(
+      initial,
+      {
+        id: "main",
+        name: "main",
+        language: "go",
+        content: "package main\nfunc main() {}",
+        revision: 2,
+        position: 0,
+      },
+      "client",
+    );
+
+    expect(rebased.readOnly).toBe(true);
+    expect(liveLanguageCompartment.get(rebased)).toBe(customLang);
+    const unlocked = rebased.update({
+      effects: liveReadOnlyCompartment.reconfigure(
+        EditorState.readOnly.of(false),
+      ),
+    }).state;
+    expect(unlocked.readOnly).toBe(false);
   });
 });

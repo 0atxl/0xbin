@@ -32,6 +32,14 @@ import {
   type LiveRoomSnapshot,
 } from "./live-api";
 import { LanguageMenu } from "./editor";
+import { utf8Bytes } from "./create";
+import {
+  languageForFilename,
+  readSupportedFile,
+  supportedFileAccept,
+} from "./file-import";
+import { FileImportIcon, useFileDrop } from "./file-drop";
+import { maxLiveDocumentNameBytes } from "./live";
 import {
   applyLiveChanges,
   diffLiveDocuments,
@@ -71,7 +79,9 @@ import {
   LiveCollaborativeEditor as WorkspaceEditor,
   livePresenceSelection,
   makeLiveEditorState,
+  rebaseLiveEditorState,
   safeParticipantColor,
+  type RemoteCursor,
 } from "./live-editor";
 import {
   aggregateLiveRoomBytes,
@@ -87,6 +97,9 @@ import {
 } from "./live-room-ui";
 
 type LiveConnection = LiveConnectionState;
+
+const maxLiveRoomImportBytes = 48 * 1024;
+const maxLiveRoomMessageBytes = 64 * 1024;
 
 export function LiveRoomWorkspace({
   initialRoom,
@@ -139,20 +152,6 @@ export function LiveRoomWorkspace({
       layoutPreference,
     );
   }, [initialRoom.slug, initialRoom.expiresAt, layoutPreference]);
-  const documentsMenuRef = useRef<HTMLDetailsElement>(null);
-  useEffect(() => {
-    const dismiss = (event: globalThis.PointerEvent) => {
-      const menu = documentsMenuRef.current;
-      if (
-        menu?.open &&
-        event.target instanceof Node &&
-        !menu.contains(event.target)
-      )
-        menu.open = false;
-    };
-    document.addEventListener("pointerdown", dismiss, true);
-    return () => document.removeEventListener("pointerdown", dismiss, true);
-  }, []);
   const [layoutReset, setLayoutReset] = useState(0);
 
   const [paneDocumentIDs, setPaneDocumentIDs] = useState<string[]>(() =>
@@ -202,8 +201,11 @@ export function LiveRoomWorkspace({
   >();
   const [participantOpen, setParticipantOpen] = useState(false);
   const [exportOpen, setExportOpen] = useState(false);
-  const [tabRenameOpen, setTabRenameOpen] = useState(false);
+  const [tabRenameDocID, setTabRenameDocID] = useState<string | null>(null);
   const [tabRenameValue, setTabRenameValue] = useState("");
+  const [paneMarkdownModes, setPaneMarkdownModes] = useState<
+    Record<string, "source" | "preview">
+  >({});
   const [participantRenameOpen, setParticipantRenameOpen] = useState(false);
   const [participantRenameValue, setParticipantRenameValue] = useState("");
   const [tabDrag, setTabDrag] = useState<
@@ -211,8 +213,6 @@ export function LiveRoomWorkspace({
         sourceID: string;
         targetID: string;
         placement: LiveTabDropPlacement;
-        layout?: Array<{ id: string; left: number; width: number }>;
-        gap?: number;
       }
     | undefined
   >();
@@ -225,6 +225,19 @@ export function LiveRoomWorkspace({
       (document) => document.content,
     ),
   );
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const pendingImportRef = useRef<
+    { operationID: string; name: string } | undefined
+  >(undefined);
+  const pendingAddTabRef = useRef<
+    { operationID: string; pane?: number } | undefined
+  >(undefined);
+  const preferredNameRef = useRef(preferredName);
+  const splitLayoutRef = useRef({
+    split: false,
+    paneCount: 1,
+    paneDocumentIDs: [] as string[],
+  });
   const connectionControllerRef = useRef<LiveConnectionController | undefined>(
     undefined,
   );
@@ -232,7 +245,6 @@ export function LiveRoomWorkspace({
   const resyncWorkStopRef = useRef<(() => void) | undefined>(undefined);
   const flushTimerRef = useRef<number | undefined>(undefined);
   const usageTimerRef = useRef<number | undefined>(undefined);
-  const disposedRef = useRef(false);
   const fatalRef = useRef(false);
   const connectionGenerationRef = useRef(0);
   const editorStatesRef = useRef(new Map<string, EditorState>());
@@ -356,7 +368,7 @@ export function LiveRoomWorkspace({
     updateQueueState();
     const documentChanged =
       !previous ||
-      previous.doc.toString() !== state.doc.toString() ||
+      previous.doc !== state.doc ||
       getSyncedVersion(previous) !== getSyncedVersion(state);
     if (documentChanged) {
       scheduleRoomUsage();
@@ -457,6 +469,7 @@ export function LiveRoomWorkspace({
       return false;
     }
     let nextDocuments = documentsRef.current;
+    let deletedIndex = -1;
     switch (event.type) {
       case "document_created":
         if (
@@ -469,6 +482,71 @@ export function LiveRoomWorkspace({
           getEditorState(event.document);
         }
         if (
+          pendingImportRef.current &&
+          event.operationID === pendingImportRef.current.operationID
+        ) {
+          const importedName = pendingImportRef.current.name;
+          pendingImportRef.current = undefined;
+          const layout = splitLayoutRef.current;
+          if (
+            layout.split &&
+            !layout.paneDocumentIDs
+              .slice(0, layout.paneCount)
+              .includes(event.document.id)
+          ) {
+            const emptyPane = layout.paneDocumentIDs
+              .slice(0, layout.paneCount)
+              .findIndex((id) => !id);
+            const focused = layout.paneDocumentIDs.indexOf(
+              activeDocumentRef.current,
+            );
+            assignPaneDocument(
+              emptyPane >= 0
+                ? emptyPane
+                : focused >= 0 && focused < layout.paneCount
+                  ? focused
+                  : 0,
+              event.document.id,
+            );
+          }
+          activeDocumentRef.current = event.document.id;
+          setActiveDocumentID(event.document.id);
+          statusRef.current(`Loaded ${importedName}`);
+        } else if (
+          pendingAddTabRef.current &&
+          event.operationID === pendingAddTabRef.current.operationID
+        ) {
+          const requestedPane = pendingAddTabRef.current.pane;
+          pendingAddTabRef.current = undefined;
+          newDocumentPaneRef.current = undefined;
+          const layout = splitLayoutRef.current;
+          if (layout.split) {
+            if (requestedPane !== undefined) {
+              assignPaneDocument(requestedPane, event.document.id);
+            } else if (
+              !layout.paneDocumentIDs
+                .slice(0, layout.paneCount)
+                .includes(event.document.id)
+            ) {
+              const emptyPane = layout.paneDocumentIDs
+                .slice(0, layout.paneCount)
+                .findIndex((id) => !id);
+              const focused = layout.paneDocumentIDs.indexOf(
+                activeDocumentRef.current,
+              );
+              assignPaneDocument(
+                emptyPane >= 0
+                  ? emptyPane
+                  : focused >= 0 && focused < layout.paneCount
+                    ? focused
+                    : 0,
+                event.document.id,
+              );
+            }
+          }
+          activeDocumentRef.current = event.document.id;
+          setActiveDocumentID(event.document.id);
+        } else if (
           event.operationID === metadataOperationRef.current &&
           newDocumentPaneRef.current !== undefined
         ) {
@@ -487,6 +565,9 @@ export function LiveRoomWorkspace({
         );
         break;
       case "document_deleted":
+        deletedIndex = nextDocuments.findIndex(
+          (document) => document.id === event.documentID,
+        );
         editorScrollRef.current.delete(event.documentID);
         editorStatesRef.current.delete(event.documentID);
         editorViewsRef.current.delete(event.documentID);
@@ -494,6 +575,15 @@ export function LiveRoomWorkspace({
         nextDocuments = nextDocuments
           .filter((document) => document.id !== event.documentID)
           .map((document, position) => ({ ...document, position }));
+        setPaneMarkdownModes((current) => {
+          if (!(event.documentID in current)) return current;
+          const next = { ...current };
+          delete next[event.documentID];
+          return next;
+        });
+        setTabRenameDocID((current) =>
+          current === event.documentID ? null : current,
+        );
         setPendingTabOrder(undefined);
         break;
       case "document_reordered": {
@@ -523,9 +613,13 @@ export function LiveRoomWorkspace({
         (document) => document.id === activeDocumentRef.current,
       )
     ) {
-      const nextActive = nextDocuments[0]?.id ?? "";
+      const nextActive =
+        deletedIndex >= 0
+          ? (nextDocuments[Math.max(0, deletedIndex - 1)]?.id ?? "")
+          : (nextDocuments[0]?.id ?? "");
       activeDocumentRef.current = nextActive;
       setActiveDocumentID(nextActive);
+      setTabRenameDocID(null);
     }
     if (event.operationID === metadataOperationRef.current) {
       metadataOperationRef.current = "";
@@ -556,6 +650,21 @@ export function LiveRoomWorkspace({
     event: Extract<LiveWireEvent, { type: "error" }>,
   ) {
     const pendingOperation = operationTrackerRef.current.get(event.operationID);
+    if (
+      pendingImportRef.current &&
+      (event.operationID === pendingImportRef.current.operationID ||
+        pendingOperation?.id === pendingImportRef.current.operationID)
+    ) {
+      pendingImportRef.current = undefined;
+    }
+    if (
+      pendingAddTabRef.current &&
+      (event.operationID === pendingAddTabRef.current.operationID ||
+        pendingOperation?.id === pendingAddTabRef.current.operationID)
+    ) {
+      pendingAddTabRef.current = undefined;
+      newDocumentPaneRef.current = undefined;
+    }
     if (
       event.code === "room_limit_reached" &&
       pendingOperation?.kind === "metadata" &&
@@ -686,11 +795,15 @@ export function LiveRoomWorkspace({
           pending,
         );
         if (!rebased) return false;
-        let current = makeLiveEditorState(nextDocument, clientID);
+        const view = editorViewsRef.current.get(documentID);
+        let current = rebaseLiveEditorState(
+          view?.state ?? state,
+          nextDocument,
+          clientID,
+        );
         for (const update of rebased)
           current = current.update({ changes: update.changes }).state;
         editorStatesRef.current.set(documentID, current);
-        const view = editorViewsRef.current.get(documentID);
         if (view && view.state !== current) view.setState(current);
         syncedContentsRef.current.set(documentID, nextDocument.content);
         operationTrackerRef.current.settle(
@@ -733,10 +846,20 @@ export function LiveRoomWorkspace({
       metadataRevisionRef.current = nextMetadataRevision;
     }
     if (!nextByID.has(activeDocumentRef.current)) {
-      const nextActive = mergedDocuments[0]?.id ?? "";
+      const prevIndex = documentsRef.current.findIndex(
+        (document) => document.id === activeDocumentRef.current,
+      );
+      const nextActive =
+        prevIndex >= 0
+          ? (mergedDocuments[Math.min(prevIndex, mergedDocuments.length - 1)]
+              ?.id ?? "")
+          : (mergedDocuments[0]?.id ?? "");
       activeDocumentRef.current = nextActive;
       setActiveDocumentID(nextActive);
     }
+    setTabRenameDocID((current) =>
+      current && !nextByID.has(current) ? null : current,
+    );
     return true;
   }
 
@@ -797,6 +920,7 @@ export function LiveRoomWorkspace({
           event.type === "participant_renamed" &&
           event.participant.id === localParticipantIDRef.current
         ) {
+          preferredNameRef.current = event.participant.nickname;
           saveLiveBrowserNickname(
             initialRoom.slug,
             sessionID,
@@ -944,7 +1068,7 @@ export function LiveRoomWorkspace({
   function selectDocument(documentID: string, focusEditor = true) {
     if (!documentsRef.current.some((document) => document.id === documentID))
       return;
-    if (documentID !== activeDocumentRef.current) setTabRenameOpen(false);
+    if (documentID !== activeDocumentRef.current) setTabRenameDocID(null);
     if (split && !paneDocumentIDs.slice(0, paneCount).includes(documentID)) {
       const focused = paneDocumentIDs.indexOf(activeDocumentRef.current);
       assignPaneDocument(
@@ -976,14 +1100,14 @@ export function LiveRoomWorkspace({
       | "document_delete"
       | "document_reorder",
     fields: Record<string, unknown>,
-  ): boolean {
+  ): string | undefined {
     if (
-      connection !== "connected" ||
-      metadataBusy ||
+      connectionRef.current !== "connected" ||
+      metadataOperationRef.current !== "" ||
       recoveryRef.current ||
       !localCanEditRef.current
     )
-      return false;
+      return undefined;
     const operationID = randomLiveID("meta-");
     const message = {
       type,
@@ -1005,14 +1129,14 @@ export function LiveRoomWorkspace({
       metadataOperationRef.current = "";
       setMetadataBusy(false);
       operationTrackerRef.current.clear(operationID);
-      return false;
+      return undefined;
     } else {
       operationTrackerRef.current.markSent(
         operationID,
         connectionGenerationRef.current,
       );
     }
-    return true;
+    return operationID;
   }
 
   function addDocument(pane?: number) {
@@ -1020,54 +1144,50 @@ export function LiveRoomWorkspace({
       onStatus(`This room is limited to ${initialRoom.maxTabs} tabs`);
       return;
     }
-    if (
-      sendMetadata("document_create", {
-        name: nextLiveTabName(documentsRef.current),
-        language: "plaintext",
-        content: "",
-      })
-    )
+    const operationID = sendMetadata("document_create", {
+      name: nextLiveTabName(documentsRef.current),
+      language: "plaintext",
+      content: "",
+    });
+    if (operationID) {
+      pendingAddTabRef.current = { operationID, pane };
       newDocumentPaneRef.current = pane;
+    }
   }
 
-  function renameDocument() {
+  function renameDocument(documentID = activeDocumentRef.current) {
     const document = documentsRef.current.find(
-      (candidate) => candidate.id === activeDocumentRef.current,
+      (candidate) => candidate.id === documentID,
     );
     if (!document) return;
     setTabRenameValue(document.name);
-    setTabRenameOpen(true);
+    setTabRenameDocID(documentID);
   }
 
   function cancelTabRename() {
-    setTabRenameOpen(false);
+    setTabRenameDocID(null);
     setTabRenameValue("");
   }
 
   function submitRename() {
+    const targetID = tabRenameDocID;
+    if (!targetID) return;
     const name = tabRenameValue.trim();
     const document = documentsRef.current.find(
-      (candidate) => candidate.id === activeDocumentRef.current,
+      (candidate) => candidate.id === targetID,
     );
-    if (!document) {
-      cancelTabRename();
-      return;
-    }
+    cancelTabRename();
+    if (!document) return;
     if (!name) {
-      cancelTabRename();
       onStatus("Tab name cannot be empty");
       return;
     }
-    if (name === document.name) {
-      cancelTabRename();
-      return;
-    }
+    if (name === document.name) return;
     sendMetadata("document_update", {
-      document_id: activeDocumentRef.current,
+      document_id: targetID,
       name,
       language: document.language,
     });
-    cancelTabRename();
   }
 
   function updateLanguage(
@@ -1126,9 +1246,8 @@ export function LiveRoomWorkspace({
     documentID: string,
   ) {
     if (
-      split ||
       structuralDisabled ||
-      tabRenameOpen ||
+      tabRenameDocID !== null ||
       event.button !== 0 ||
       (event.target instanceof Element &&
         event.target.closest(".live-tab-close, input"))
@@ -1299,10 +1418,19 @@ export function LiveRoomWorkspace({
     documentID: string,
   ) {
     if (!event.altKey || !event.shiftKey || structuralDisabled) return;
-    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    if (
+      event.key !== "ArrowLeft" &&
+      event.key !== "ArrowRight" &&
+      event.key !== "ArrowUp" &&
+      event.key !== "ArrowDown"
+    )
+      return;
     event.preventDefault();
     event.stopPropagation();
-    moveDocument(documentID, event.key === "ArrowLeft" ? -1 : 1);
+    moveDocument(
+      documentID,
+      event.key === "ArrowLeft" || event.key === "ArrowUp" ? -1 : 1,
+    );
   }
 
   async function copyRoomURL() {
@@ -1390,6 +1518,7 @@ export function LiveRoomWorkspace({
   }
 
   function scheduleParticipantPopoverClose() {
+    if (participantRenameOpen) return;
     if (participantHoverCloseRef.current !== undefined) {
       window.clearTimeout(participantHoverCloseRef.current);
     }
@@ -1471,13 +1600,24 @@ export function LiveRoomWorkspace({
     exportMenuRef.current
       ?.querySelector<HTMLButtonElement>("[role=menuitem]")
       ?.focus();
+    const onPointerDown = (event: PointerEvent) => {
+      if (
+        event.target instanceof Node &&
+        !exportMenuRef.current?.contains(event.target) &&
+        !exportTriggerRef.current?.contains(event.target)
+      ) {
+        setExportOpen(false);
+      }
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => document.removeEventListener("pointerdown", onPointerDown);
   }, [exportOpen]);
 
   useEffect(() => {
-    if (!tabRenameOpen) return;
+    if (!tabRenameDocID) return;
     tabRenameInputRef.current?.focus();
     tabRenameInputRef.current?.select();
-  }, [tabRenameOpen]);
+  }, [tabRenameDocID]);
 
   function recoveryText() {
     const currentDocuments = documentsRef.current.map((document) => ({
@@ -1521,7 +1661,6 @@ export function LiveRoomWorkspace({
   }
 
   useEffect(() => {
-    disposedRef.current = false;
     fatalRef.current = false;
     recoveryRef.current = false;
     setRecovery(undefined);
@@ -1583,7 +1722,7 @@ export function LiveRoomWorkspace({
           clientID,
           metadataRevisionRef.current,
           documentsRef.current,
-          preferredName,
+          preferredNameRef.current,
         ),
       onMessage: (data) => {
         try {
@@ -1643,7 +1782,6 @@ export function LiveRoomWorkspace({
     window.addEventListener("online", onOnline);
     window.addEventListener("offline", onOffline);
     return () => {
-      disposedRef.current = true;
       if (flushTimerRef.current !== undefined)
         window.clearTimeout(flushTimerRef.current);
       if (usageTimerRef.current !== undefined)
@@ -1704,12 +1842,11 @@ export function LiveRoomWorkspace({
     (layout) => layout.id === panelLayout,
   )!.count;
   const split = splitEnabled && !narrowWorkspace;
+  splitLayoutRef.current = { split, paneCount, paneDocumentIDs };
   const markdown = useMarkdownView(
-    split && documents.some((doc) => doc.language === "markdown")
-      ? "markdown"
-      : activeDocument?.language,
+    split ? undefined : activeDocument?.language,
     false,
-    split,
+    false,
   );
   // Reconcile deleted/new documents without changing shared ordering or duplicating views.
   useEffect(() => {
@@ -1717,17 +1854,29 @@ export function LiveRoomWorkspace({
       const next = previous.map((id) =>
         documents.some((document) => document.id === id) ? id : "",
       );
-      const available = documents.filter(
+      // Fill visible slots from any document not currently shown in a visible slot.
+      for (let index = 0; index < paneCount; index += 1) {
+        if (next[index]) continue;
+        const candidate = documents.find(
+          (document) => !next.slice(0, paneCount).includes(document.id),
+        );
+        if (!candidate) break;
+        const hiddenIndex = next.indexOf(candidate.id, paneCount);
+        if (hiddenIndex >= 0) next[hiddenIndex] = "";
+        next[index] = candidate.id;
+      }
+      // Fill remaining hidden slots from unused documents.
+      const unused = documents.filter(
         (document) => !next.includes(document.id),
       );
-      for (let index = 0; index < next.length; index += 1) {
-        if (!next[index]) next[index] = available.shift()?.id ?? "";
+      for (let index = paneCount; index < next.length; index += 1) {
+        if (!next[index]) next[index] = unused.shift()?.id ?? "";
       }
       return next.every((id, index) => id === previous[index])
         ? previous
         : next;
     });
-  }, [documents]);
+  }, [documents, paneCount]);
 
   function chooseLayout(preset: LiveLayoutPreset) {
     if (creator) {
@@ -1785,20 +1934,80 @@ export function LiveRoomWorkspace({
     return () => window.clearTimeout(timer);
   }, [visibleDocumentIDs, cursorActivityNow, localParticipantID, participants]);
 
+  const remoteCursorsByDocument = useMemo(() => {
+    const map = new Map<string, RemoteCursor[]>();
+    for (const id of visibleDocumentIDs.split(",")) {
+      if (!id) continue;
+      map.set(
+        id,
+        liveRemoteCursors(
+          participants,
+          localParticipantID,
+          id,
+          cursorActivityNow,
+        ),
+      );
+    }
+    return map;
+  }, [visibleDocumentIDs, participants, localParticipantID, cursorActivityNow]);
+
+  function renderPaneMarkdownControls(document: LiveRoomDocument) {
+    const mode = paneMarkdownModes[document.id] ?? "source";
+    return (
+      <div className="md-controls" role="group" aria-label="Markdown view">
+        <button
+          className="icon-button"
+          type="button"
+          aria-label="Markdown source"
+          aria-pressed={mode === "source"}
+          data-tip="Markdown source"
+          onClick={() =>
+            setPaneMarkdownModes((current) => ({
+              ...current,
+              [document.id]: "source",
+            }))
+          }
+        >
+          <svg viewBox="0 0 20 20" aria-hidden="true">
+            <path d="M7 5 2 10l5 5M13 5l5 5-5 5" />
+          </svg>
+        </button>
+        <button
+          className="icon-button"
+          type="button"
+          aria-label="Markdown preview"
+          aria-pressed={mode === "preview"}
+          data-tip="Markdown preview"
+          onClick={() =>
+            setPaneMarkdownModes((current) => ({
+              ...current,
+              [document.id]: "preview",
+            }))
+          }
+        >
+          <svg viewBox="0 0 20 20" aria-hidden="true">
+            <path d="M1 10q9-14 18 0-9 14-18 0ZM13 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0" />
+          </svg>
+        </button>
+      </div>
+    );
+  }
+
   function renderEditor(document: LiveRoomDocument) {
     return (
       <WorkspaceEditor
-        mode={document.language === "markdown" ? markdown.mode : "source"}
+        mode={
+          document.language === "markdown"
+            ? split
+              ? (paneMarkdownModes[document.id] ?? "source")
+              : markdown.mode
+            : "source"
+        }
         key={document.id}
         state={getEditorState(document)}
         language={document.language}
         readOnly={readOnly}
-        remoteCursors={liveRemoteCursors(
-          participants,
-          localParticipantID,
-          document.id,
-          cursorActivityNow,
-        )}
+        remoteCursors={remoteCursorsByDocument.get(document.id) ?? []}
         onStateChange={(state) => {
           if (documentsRef.current.some((item) => item.id === document.id))
             updateEditorState(document.id, state);
@@ -1846,6 +2055,130 @@ export function LiveRoomWorkspace({
     roomFull ||
     !!recovery;
   const tabLimitReached = documents.length >= initialRoom.maxTabs;
+  const canImportFile = !structuralDisabled && !tabLimitReached;
+  const openFileTip = tabLimitReached
+    ? `This room is limited to ${initialRoom.maxTabs} tabs`
+    : !localCanEdit
+      ? localAccessClass === "collaborator" && roomWatchOnly
+        ? "Room is locked"
+        : "Room is view only"
+      : "Open file as tab";
+
+  async function importFileList(files: FileList | readonly File[] | null) {
+    if (!files || files.length === 0) return;
+    if (!localCanEditRef.current) {
+      onStatus(
+        localAccessClass === "collaborator" && roomWatchOnly
+          ? "Room is locked"
+          : "Room is view only",
+      );
+      return;
+    }
+    if (documentsRef.current.length >= initialRoom.maxTabs) {
+      onStatus(`This room is limited to ${initialRoom.maxTabs} tabs`);
+      return;
+    }
+    if (
+      connectionRef.current !== "connected" ||
+      metadataOperationRef.current !== "" ||
+      resyncingRef.current ||
+      recoveryRef.current
+    )
+      return;
+    if (files.length > 1) {
+      onStatus("Drop one file at a time");
+      return;
+    }
+    if (!languageForFilename(files[0].name)) {
+      onStatus("Unsupported file type");
+      return;
+    }
+    const remainingBefore = Math.max(
+      0,
+      initialRoom.maxBytes -
+        aggregateLiveRoomBytes(
+          documentsRef.current,
+          (document) =>
+            editorStatesRef.current.get(document.id)?.doc.toString() ??
+            document.content,
+        ),
+    );
+    if (files[0].size > remainingBefore) {
+      onStatus("File exceeds remaining room space");
+      return;
+    }
+    const result = await readSupportedFile(files[0], {
+      maxBytes: maxLiveRoomImportBytes,
+      maxTitleBytes: maxLiveDocumentNameBytes,
+      limitLabel: "48 KiB",
+    });
+    if (!result.ok) {
+      onStatus(result.error);
+      return;
+    }
+    if (!localCanEditRef.current) {
+      onStatus(
+        localAccessClass === "collaborator" && roomWatchOnly
+          ? "Room is locked"
+          : "Room is view only",
+      );
+      return;
+    }
+    if (documentsRef.current.length >= initialRoom.maxTabs) {
+      onStatus(`This room is limited to ${initialRoom.maxTabs} tabs`);
+      return;
+    }
+    if (
+      connectionRef.current !== "connected" ||
+      metadataOperationRef.current !== "" ||
+      resyncingRef.current ||
+      recoveryRef.current
+    )
+      return;
+    const remainingRoomBytes = Math.max(
+      0,
+      initialRoom.maxBytes -
+        aggregateLiveRoomBytes(
+          documentsRef.current,
+          (document) =>
+            editorStatesRef.current.get(document.id)?.doc.toString() ??
+            document.content,
+        ),
+    );
+    if (utf8Bytes(result.content) > remainingRoomBytes) {
+      onStatus("File exceeds remaining room space");
+      return;
+    }
+    const name = result.title || nextLiveTabName(documentsRef.current);
+    if (
+      utf8Bytes(
+        JSON.stringify({
+          name,
+          language: result.language,
+          content: result.content,
+        }),
+      ) >
+      maxLiveRoomMessageBytes - 1024
+    ) {
+      onStatus("File exceeds the 48 KiB limit");
+      return;
+    }
+    const opID = sendMetadata("document_create", {
+      name,
+      language: result.language,
+      content: result.content,
+    });
+    if (opID) {
+      pendingImportRef.current = { operationID: opID, name: result.name };
+    }
+  }
+
+  const { draggingFile, dragHandlers } = useFileDrop({
+    enabled: canImportFile,
+    onDropFiles: (files) => {
+      void importFileList(files);
+    },
+  });
   const addTabButton = (
     <button
       className="live-add-tab"
@@ -1862,111 +2195,154 @@ export function LiveRoomWorkspace({
       +
     </button>
   );
-  const tabStrip = (
-    <nav
-      className={`live-tab-strip${tabDrag ? " is-reordering" : ""}`}
-      ref={tabStripRef}
-      aria-label="Live room tabs"
-      onPointerMove={moveTabPointerDrag}
-      onPointerUp={(event) => finishTabPointerDrag(event, true)}
-      onPointerCancel={(event) => finishTabPointerDrag(event, false)}
-    >
-      <span className="sr-only" id="live-tab-reorder-help">
-        {split ? "" : "Drag tabs to reorder them. "}Keyboard users can press Alt
-        Shift Left or Alt Shift Right.
-      </span>
-      {renderedDocuments.map((document) => {
-        const active = document.id === activeDocument?.id;
-        const dragging = tabDrag?.sourceID === document.id;
-        const dropTarget =
-          tabDrag?.targetID === document.id && !dragging
-            ? ` is-drop-${tabDrag.placement}`
-            : "";
-        return (
-          <div
-            className={`live-tab-shell${active ? " is-active" : ""}${dragging ? " is-dragging" : ""}${dropTarget}`}
-            key={document.id}
-            data-document-id={document.id}
-            onPointerDown={(event) => beginTabPointerDrag(event, document.id)}
-          >
-            {active && tabRenameOpen ? (
-              <form
-                className="live-tab-item live-tab-name-form"
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  submitRename();
-                }}
-              >
-                <input
-                  className="live-tab-name-input"
-                  ref={tabRenameInputRef}
-                  aria-label="Tab name"
-                  enterKeyHint="done"
-                  value={tabRenameValue}
-                  maxLength={64}
-                  style={{ width: liveInlineRenameWidth(tabRenameValue) }}
-                  onChange={(event) => setTabRenameValue(event.target.value)}
-                  onBlur={submitRename}
-                  onKeyDown={(event) => {
-                    if (event.key !== "Escape") return;
-                    event.preventDefault();
-                    event.stopPropagation();
-                    cancelTabRename();
-                  }}
-                />
-              </form>
-            ) : (
-              <button
-                className="live-tab-item"
-                type="button"
-                aria-current={active ? "page" : undefined}
-                aria-describedby="live-tab-reorder-help"
-                aria-keyshortcuts="Alt+Shift+ArrowLeft Alt+Shift+ArrowRight"
-                onKeyDown={(event) => handleTabKeyDown(event, document.id)}
-                onClick={(event) => {
-                  if (suppressTabClickRef.current) {
-                    event.preventDefault();
-                    return;
-                  }
-                  if (active && !structuralDisabled) renameDocument();
-                  else selectDocument(document.id);
-                }}
-              >
-                <span style={{ width: liveInlineRenameWidth(document.name) }}>
-                  {document.name}
-                </span>
-              </button>
-            )}
-            <button
-              className="live-tab-close"
-              type="button"
-              aria-label={`Delete ${document.name}`}
-              data-tip="Delete tab"
-              disabled={structuralDisabled || documents.length <= 1}
-              onPointerDown={(event) => {
-                if (!active || !tabRenameOpen) return;
-                event.preventDefault();
-                cancelTabRename();
-              }}
-              onClick={() => deleteDocument(document.id)}
+  const paneNumberByDocumentID = new Map<string, number>();
+  if (split) {
+    paneDocumentIDs.slice(0, paneCount).forEach((id, index) => {
+      if (id) paneNumberByDocumentID.set(id, index + 1);
+    });
+  }
+  const tabsBar = (
+    <div className="live-tabs-bar">
+      <nav
+        className={`live-tab-strip${tabDrag ? " is-reordering" : ""}`}
+        ref={tabStripRef}
+        aria-label="Live room tabs"
+        onPointerMove={moveTabPointerDrag}
+        onPointerUp={(event) => finishTabPointerDrag(event, true)}
+        onPointerCancel={(event) => finishTabPointerDrag(event, false)}
+      >
+        <span className="sr-only" id="live-tab-reorder-help">
+          Drag tabs to reorder them. Keyboard users can press Alt Shift Left or
+          Alt Shift Right.
+        </span>
+        {renderedDocuments.map((document) => {
+          const active = document.id === activeDocument?.id;
+          const paneNumber = paneNumberByDocumentID.get(document.id);
+          const dragging = tabDrag?.sourceID === document.id;
+          const dropTarget =
+            tabDrag?.targetID === document.id && !dragging
+              ? ` is-drop-${tabDrag.placement}`
+              : "";
+          return (
+            <div
+              className={`live-tab-shell${active ? " is-active" : ""}${dragging ? " is-dragging" : ""}${dropTarget}`}
+              key={document.id}
+              data-document-id={document.id}
+              data-pane={paneNumber}
+              onPointerDown={(event) => beginTabPointerDrag(event, document.id)}
             >
-              ×
-            </button>
-          </div>
-        );
-      })}
-      {!split ? addTabButton : null}
-    </nav>
+              {document.id === tabRenameDocID ? (
+                <form
+                  className="live-tab-item live-tab-name-form"
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    submitRename();
+                  }}
+                >
+                  <input
+                    className="live-tab-name-input"
+                    ref={tabRenameInputRef}
+                    aria-label="Tab name"
+                    enterKeyHint="done"
+                    value={tabRenameValue}
+                    maxLength={64}
+                    style={{ width: liveInlineRenameWidth(tabRenameValue) }}
+                    onChange={(event) => setTabRenameValue(event.target.value)}
+                    onBlur={submitRename}
+                    onKeyDown={(event) => {
+                      if (event.key !== "Escape") return;
+                      event.preventDefault();
+                      event.stopPropagation();
+                      cancelTabRename();
+                    }}
+                  />
+                </form>
+              ) : (
+                <button
+                  className="live-tab-item"
+                  type="button"
+                  aria-current={active ? "page" : undefined}
+                  aria-describedby="live-tab-reorder-help"
+                  aria-keyshortcuts="Alt+Shift+ArrowLeft Alt+Shift+ArrowRight"
+                  onKeyDown={(event) => handleTabKeyDown(event, document.id)}
+                  onClick={(event) => {
+                    if (suppressTabClickRef.current) {
+                      event.preventDefault();
+                      return;
+                    }
+                    if (active && !structuralDisabled)
+                      renameDocument(document.id);
+                    else selectDocument(document.id);
+                  }}
+                >
+                  {paneNumber !== undefined ? (
+                    <em className="live-tab-pane-badge" aria-hidden="true">
+                      {paneNumber}
+                    </em>
+                  ) : null}
+                  <span>{document.name}</span>
+                </button>
+              )}
+              <button
+                className="live-tab-close"
+                type="button"
+                aria-label={`Delete ${document.name}`}
+                data-tip="Delete tab"
+                disabled={structuralDisabled || documents.length <= 1}
+                onPointerDown={(event) => {
+                  if (document.id !== tabRenameDocID) return;
+                  event.preventDefault();
+                  cancelTabRename();
+                }}
+                onClick={() => deleteDocument(document.id)}
+              >
+                ×
+              </button>
+            </div>
+          );
+        })}
+      </nav>
+      <div className="live-tab-actions">
+        {addTabButton}
+        <input
+          ref={fileInputRef}
+          className="sr-only"
+          type="file"
+          accept={supportedFileAccept}
+          tabIndex={-1}
+          aria-hidden="true"
+          onChange={(event) => {
+            const files = Array.from(event.target.files ?? []);
+            event.target.value = "";
+            void importFileList(files);
+          }}
+        />
+        <button
+          className="icon-button open-file-button live-open-file-tab"
+          type="button"
+          disabled={!canImportFile}
+          aria-label="Open file as tab"
+          data-tip={openFileTip}
+          onClick={() => fileInputRef.current?.click()}
+        >
+          <FileImportIcon />
+        </button>
+      </div>
+    </div>
   );
   return (
-    <main className="live-room-canvas" aria-labelledby="live-room-heading">
+    <main
+      className="live-room-canvas"
+      aria-labelledby="live-room-heading"
+      {...dragHandlers}
+    >
       <h1 className="sr-only" id="live-room-heading">
         Live room
       </h1>
       <div className="live-room-topbar">
         <header className="live-room-toolbar live-room-actions-bar">
           <div className="live-room-actions">
-            {!creator ? (
+            {!creator && !narrowWorkspace ? (
               <button
                 type="button"
                 className="live-follow-creator"
@@ -2166,42 +2542,9 @@ export function LiveRoomWorkspace({
           </div>
         </header>
 
+        {tabsBar}
         {split ? (
-          <div className="live-split-navigation">
-            <details
-              ref={documentsMenuRef}
-              className="live-documents-menu"
-              onBlur={(event) => {
-                if (
-                  event.relatedTarget instanceof Node &&
-                  !event.currentTarget.contains(event.relatedTarget)
-                )
-                  event.currentTarget.open = false;
-              }}
-              onKeyDown={(event) => {
-                if (event.key === "Escape") {
-                  event.currentTarget.open = false;
-                  event.currentTarget.querySelector("summary")?.focus();
-                }
-              }}
-            >
-              <summary>
-                Documents <span>{documents.length}</span>
-                <svg
-                  width="12"
-                  height="12"
-                  viewBox="0 0 16 16"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                  aria-hidden="true"
-                >
-                  <path d="m4 6 4 4 4-4" />
-                </svg>
-              </summary>
-              {tabStrip}
-            </details>
-            {addTabButton}
+          <div className="live-split-layout-bar">
             <div
               className="live-layout-presets"
               role="group"
@@ -2232,47 +2575,46 @@ export function LiveRoomWorkspace({
                   </span>
                 </button>
               ))}
-              <button
-                type="button"
-                aria-label="Reset layout"
-                data-tip="Reset layout"
-                onClick={() => {
-                  const next = Array.from(
-                    { length: 4 },
-                    (_, index) => documents[index]?.id ?? "",
-                  );
-                  const active = activeDocumentRef.current;
-                  if (!next.slice(0, paneCount).includes(active)) {
-                    const index = next.indexOf(active);
-                    if (index >= 0)
-                      [next[0], next[index]] = [next[index], next[0]];
-                    else next[0] = active;
-                  }
-                  setPaneDocumentIDs(next);
-                  setLayoutReset((value) => value + 1);
-                  cancelTabRename();
-                }}
-              >
-                <svg
-                  width="17"
-                  height="17"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="M3 10a9 9 0 1 1 2 8M3 4v6h6" />
-                </svg>
-              </button>
             </div>
+            <span className="live-toolbar-divider" aria-hidden="true" />
+            <button
+              className="live-layout-reset"
+              type="button"
+              aria-label="Reset layout"
+              data-tip="Reset layout"
+              onClick={() => {
+                const next = Array.from(
+                  { length: 4 },
+                  (_, index) => documents[index]?.id ?? "",
+                );
+                const active = activeDocumentRef.current;
+                if (!next.slice(0, paneCount).includes(active)) {
+                  const index = next.indexOf(active);
+                  if (index >= 0)
+                    [next[0], next[index]] = [next[index], next[0]];
+                  else next[0] = active;
+                }
+                setPaneDocumentIDs(next);
+                setLayoutReset((value) => value + 1);
+                cancelTabRename();
+              }}
+            >
+              <svg
+                width="17"
+                height="17"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M3 10a9 9 0 1 1 2 8M3 4v6h6" />
+              </svg>
+            </button>
           </div>
         ) : (
-          tabStrip
-        )}
-        {!split ? (
           <div className="live-room-language-control">
             {markdown.controls}
             {activeDocument ? (
@@ -2283,7 +2625,7 @@ export function LiveRoomWorkspace({
               />
             ) : null}
           </div>
-        ) : null}
+        )}
       </div>
 
       <section
@@ -2318,7 +2660,7 @@ export function LiveRoomWorkspace({
           }}
           onAdd={addDocument}
           onLanguage={(id, language) => updateLanguage(language, id)}
-          markdownControls={markdown.controls}
+          renderMarkdownControls={renderPaneMarkdownControls}
           renderEditor={renderEditor}
         />
       </section>
@@ -2328,7 +2670,9 @@ export function LiveRoomWorkspace({
         <div className="live-room-bottom-status">
           {recovery ? (
             <span className="live-queue-warning" role="alert">
-              {recovery.message}{" "}
+              <span className="live-queue-warning-text">
+                {recovery.message}
+              </span>
               <button
                 className="live-text-button"
                 type="button"
@@ -2339,17 +2683,21 @@ export function LiveRoomWorkspace({
             </span>
           ) : queueFull ? (
             <span className="live-queue-warning" role="status">
-              Editor paused while queued changes replay
+              <span className="live-queue-warning-text">
+                Editor paused while queued changes replay
+              </span>
             </span>
           ) : roomFull ? (
             <span className="live-queue-warning" role="status">
-              Room is full
+              <span className="live-queue-warning-text">Room is full</span>
             </span>
           ) : !localCanEdit ? (
             <span className="live-queue-warning" role="status">
-              {localAccessClass === "collaborator" && roomWatchOnly
-                ? "Room locked"
-                : "View only"}
+              <span className="live-queue-warning-text">
+                {localAccessClass === "collaborator" && roomWatchOnly
+                  ? "Room locked"
+                  : "View only"}
+              </span>
             </span>
           ) : null}
           <span className="byte-count">
@@ -2357,7 +2705,17 @@ export function LiveRoomWorkspace({
             {formatLiveMebibytes(initialRoom.maxBytes)}
           </span>
         </div>
-        <div className="live-export-control">
+        <div
+          className="live-export-control"
+          onBlur={(event) => {
+            if (
+              !(event.relatedTarget instanceof Node) ||
+              !event.currentTarget.contains(event.relatedTarget)
+            ) {
+              setExportOpen(false);
+            }
+          }}
+        >
           <button
             className="primary-action"
             type="button"
@@ -2396,6 +2754,11 @@ export function LiveRoomWorkspace({
           ) : null}
         </div>
       </footer>
+      {draggingFile ? (
+        <div className="file-drop-overlay" aria-hidden="true">
+          <span>Drop file to add as tab</span>
+        </div>
+      ) : null}
     </main>
   );
 }

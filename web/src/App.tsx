@@ -45,6 +45,8 @@ import {
   type CreateDraft,
   type Lifetime,
 } from "./create";
+import { readSupportedFile, supportedFileAccept } from "./file-import";
+import { FileOpenIcon, useFileDrop } from "./file-drop";
 import { resolveRoute, type Route } from "./router";
 import {
   liveDraftFromCreateDraft,
@@ -418,7 +420,10 @@ export function App() {
         <PolicyPage page={route.page} />
       )}
 
-      {hostedService && route.kind !== "landing" && !keyGateOpen ? (
+      {hostedService &&
+      route.kind !== "landing" &&
+      !keyGateOpen &&
+      !liveGateOpen ? (
         <HostedMenu
           currentPage={route.kind === "hosted" ? route.page : undefined}
           onNavigate={navigate}
@@ -477,12 +482,45 @@ function CreationCanvas({
   const markdown = useMarkdownView(draft.language);
   const [errors, setErrors] = useState<ReturnType<typeof validateDraft>>({});
   const [submitting, setSubmitting] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const contentBytes = utf8Bytes(draft.content);
+  const { draggingFile, dragHandlers } = useFileDrop({
+    enabled: !submitting,
+    onDropFiles: (files) => {
+      if (!submitting) void importFileList(files);
+    },
+  });
 
   function updateDraft(update: Partial<CreateDraft>) {
-    const next = { ...draft, ...update };
-    setDraft(next);
-    onDraftChange(next);
+    setDraft((current) => {
+      const next = { ...current, ...update };
+      onDraftChange(next);
+      return next;
+    });
+  }
+
+  async function importFileList(files: FileList | readonly File[] | null) {
+    if (!files || files.length === 0) return;
+    if (files.length > 1) {
+      onStatus("Drop one file at a time");
+      return;
+    }
+    const result = await readSupportedFile(files[0], {
+      maxBytes: maxPasteBytes,
+      maxTitleBytes,
+      limitLabel: "1 MiB",
+    });
+    if (!result.ok) {
+      onStatus(result.error);
+      return;
+    }
+    updateDraft({
+      ...(result.title ? { title: result.title } : {}),
+      language: result.language,
+      content: result.content,
+    });
+    setErrors({});
+    onStatus(`Loaded ${result.name}`);
   }
 
   async function submit() {
@@ -521,6 +559,7 @@ function CreationCanvas({
       className="create-canvas"
       data-step={guide}
       aria-labelledby="create-heading"
+      {...dragHandlers}
     >
       <h1 className="sr-only" id="create-heading">
         Create a paste
@@ -537,6 +576,29 @@ function CreationCanvas({
           />
         </label>
         {markdown.controls}
+        <input
+          ref={fileInputRef}
+          className="sr-only"
+          type="file"
+          accept={supportedFileAccept}
+          tabIndex={-1}
+          aria-hidden="true"
+          onChange={(event) => {
+            const files = Array.from(event.target.files ?? []);
+            event.target.value = "";
+            void importFileList(files);
+          }}
+        />
+        <button
+          className="icon-button open-file-button"
+          type="button"
+          disabled={submitting}
+          aria-label="Open file"
+          data-tip="Open file"
+          onClick={() => fileInputRef.current?.click()}
+        >
+          <FileOpenIcon />
+        </button>
         <LanguageMenu
           value={draft.language}
           onChange={(language) => updateDraft({ language })}
@@ -551,6 +613,12 @@ function CreationCanvas({
           onSubmit={() => void submit()}
         />
       </MarkdownSpace>
+
+      {draggingFile ? (
+        <div className="file-drop-overlay" aria-hidden="true">
+          <span>Drop file to load into editor</span>
+        </div>
+      ) : null}
 
       {!!guide && (
         <Guide
