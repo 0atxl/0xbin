@@ -403,6 +403,80 @@ try {
     "validation should use the notification stack instead of bottom text",
   );
 
+  progress("checking local file open and drag-and-drop import");
+  await page.locator('.create-canvas input[type="file"]').setInputFiles({
+    name: "hello.go",
+    mimeType: "text/plain",
+    buffer: Buffer.from("package main\n"),
+  });
+  await expectVisible(page, "Loaded hello.go");
+  assert.equal(
+    await page.getByPlaceholder("Untitled paste").inputValue(),
+    "hello.go",
+  );
+  await page
+    .locator(".custom-select > button")
+    .getByText("Go", { exact: true })
+    .waitFor();
+  await page.locator(".cm-content").getByText("package main").waitFor();
+
+  await page.locator(".cm-content").evaluate((editor) => {
+    const transfer = new DataTransfer();
+    transfer.items.add(
+      new File(["# Dropped\n"], "notes.md", { type: "text/markdown" }),
+    );
+    editor.dispatchEvent(
+      new DragEvent("drop", {
+        bubbles: true,
+        cancelable: true,
+        dataTransfer: transfer,
+      }),
+    );
+  });
+  await expectVisible(page, "Loaded notes.md");
+  assert.equal(
+    await page.getByPlaceholder("Untitled paste").inputValue(),
+    "notes.md",
+  );
+  await page
+    .locator(".custom-select > button")
+    .getByText("Markdown", { exact: true })
+    .waitFor();
+  assert.equal(
+    (await page.locator(".cm-content").textContent())?.trim(),
+    "# Dropped",
+    "dropping onto CodeMirror should load the file once without double-inserting",
+  );
+  await page.locator(".cm-content").click();
+  await page.keyboard.press("ControlOrMeta+z");
+  await page.locator(".cm-content").getByText("package main").waitFor();
+
+  await page.locator(".cm-content").evaluate((editor) => {
+    const transfer = new DataTransfer();
+    transfer.items.add(
+      new File(["%PDF-1.7"], "doc.pdf", { type: "application/pdf" }),
+    );
+    editor.dispatchEvent(
+      new DragEvent("drop", {
+        bubbles: true,
+        cancelable: true,
+        dataTransfer: transfer,
+      }),
+    );
+  });
+  await expectVisible(page, "Unsupported file type");
+  assert.equal(
+    (await page.locator(".cm-content").textContent())?.includes("%PDF-1.7"),
+    false,
+    "rejected files dropped onto CodeMirror must not be inserted into the editor",
+  );
+  await page.locator(".cm-content").getByText("package main").waitFor();
+  assert.equal(await page.locator("[title]").count(), 0);
+  await assertNoSeriousAccessibilityIssues(
+    page,
+    "create screen after file import",
+  );
+
   progress(
     "checking Markdown preview, clipboard, download and untrusted markup",
   );
@@ -416,6 +490,16 @@ try {
     "const n = 1;",
     "```",
     "",
+    "Inline $E = mc^2$ and price $5 and $10.",
+    "",
+    "$$",
+    "\\sum_{i=1}^{n} i",
+    "$$",
+    "",
+    "$\\href{javascript:alert(1)}{click}$",
+    "",
+    "$\\includegraphics{https://example.invalid/math.png}$",
+    "",
     "![External](https://example.invalid/image.png)",
     "",
     "[unsafe](javascript:alert)",
@@ -426,9 +510,17 @@ try {
   await button("Plain text").click();
   await button("Markdown").click();
   await page.locator(".cm-content").fill(md);
+  await page
+    .locator(".cm-content .cm-line")
+    .filter({ hasText: "const n = 1;" })
+    .locator("span[class]")
+    .first()
+    .waitFor();
   await button("Split Markdown view").click();
   const preview = page.getByRole("region", { name: "Rendered Markdown" });
   await preview.getByRole("heading", { name: "Notes" }).waitFor();
+  await preview.locator(".katex").first().waitFor();
+  await preview.getByText("$5 and $10").waitFor();
   assert.equal(await preview.locator("img, script, a").count(), 0);
   await preview.locator("pre code span").first().waitFor();
   const divider = page.getByRole("separator", {
@@ -461,6 +553,31 @@ try {
   await button("Search").click();
   await page.locator(".cm-content").waitFor();
 
+  await page.goto(webOrigin);
+  await button("Plain text").click();
+  await button("Markdown").click();
+  await page
+    .locator(".cm-content")
+    .fill(
+      Array.from(
+        { length: 40 },
+        (_, i) => `## Section ${i + 1}\n\nParagraph ${i + 1} with text.`,
+      ).join("\n\n"),
+    );
+  await button("Split Markdown view").click();
+  await preview
+    .getByRole("heading", { name: "Section 1", exact: true })
+    .waitFor();
+  await page.locator(".cm-scroller").evaluate((scroller) => {
+    scroller.scrollTop = scroller.scrollHeight / 2;
+    scroller.dispatchEvent(new Event("scroll"));
+  });
+  await page.waitForFunction(() => {
+    const reader = document.querySelector(".md-reader");
+    return reader instanceof HTMLElement && reader.scrollTop > 0;
+  });
+  await button("Markdown source").click();
+
   progress("checking independent Markdown views in a live room");
   await page.goto(webOrigin + "/live");
   await button("Plain text").click();
@@ -487,6 +604,100 @@ try {
   assert.equal(await reader.locator(".cm-content").isVisible(), false);
   await readerContext.close();
   await button("Markdown source").click();
+
+  await page.locator('.live-room-canvas input[type="file"]').setInputFiles({
+    name: "notes.tex",
+    mimeType: "text/x-tex",
+    buffer: Buffer.from("\\section{Intro}\n"),
+  });
+  await expectVisible(page, "Loaded notes.tex");
+  await page
+    .locator(".live-tab-shell.is-active")
+    .getByText("notes.tex", { exact: true })
+    .waitFor();
+  await page
+    .locator(".custom-select > button")
+    .getByText("LaTeX", { exact: true })
+    .waitFor();
+  await page
+    .locator(".live-code-editor .cm-content")
+    .getByText("\\section{Intro}")
+    .waitFor();
+  assert.equal(
+    await page.locator(".live-room-topbar").evaluate((topbar) => {
+      const strip = topbar.querySelector(".live-tab-strip");
+      const actions = topbar.querySelector(".live-tab-actions");
+      const addBtn = actions?.querySelector(".live-add-tab");
+      const openBtn = actions?.querySelector(".live-open-file-tab");
+      if (
+        !(strip instanceof HTMLElement) ||
+        !(addBtn instanceof HTMLElement) ||
+        !(openBtn instanceof HTMLElement)
+      )
+        return false;
+      return (
+        strip.getBoundingClientRect().right <=
+          addBtn.getBoundingClientRect().left + 1 &&
+        addBtn.getBoundingClientRect().right <=
+          openBtn.getBoundingClientRect().left + 1
+      );
+    }),
+    true,
+    "Live room Open file button should sit beside Add tab in the top bar without overlapping the tab strip",
+  );
+  await page.locator(".live-code-editor .cm-content").evaluate((editor) => {
+    const transfer = new DataTransfer();
+    transfer.items.add(
+      new File(["package snippet\n"], "snippet.go", { type: "text/plain" }),
+    );
+    editor.dispatchEvent(
+      new DragEvent("drop", {
+        bubbles: true,
+        cancelable: true,
+        dataTransfer: transfer,
+      }),
+    );
+  });
+  await expectVisible(page, "Loaded snippet.go");
+  await page
+    .locator(".live-tab-shell.is-active")
+    .getByText("snippet.go", { exact: true })
+    .waitFor();
+  await page
+    .locator(".live-code-editor .cm-content")
+    .getByText("package snippet")
+    .waitFor();
+  await page.getByRole("button", { name: "notes.tex", exact: true }).click();
+  await page.waitForTimeout(150);
+  assert.equal(
+    (
+      await liveEditorText(page.locator(".live-code-editor .cm-content"))
+    )?.trim(),
+    "\\section{Intro}",
+    "dropping a file onto Live CodeMirror must not paste into the previously active tab",
+  );
+  await page.locator(".live-code-editor .cm-content").evaluate((editor) => {
+    const transfer = new DataTransfer();
+    transfer.items.add(
+      new File(["%PDF-1.7"], "doc.pdf", { type: "application/pdf" }),
+    );
+    editor.dispatchEvent(
+      new DragEvent("drop", {
+        bubbles: true,
+        cancelable: true,
+        dataTransfer: transfer,
+      }),
+    );
+  });
+  await expectVisible(page, "Unsupported file type");
+  assert.equal(
+    (
+      await liveEditorText(page.locator(".live-code-editor .cm-content"))
+    )?.includes("%PDF-1.7"),
+    false,
+    "rejected files dropped onto Live CodeMirror must not modify the active tab",
+  );
+  assert.equal(await page.locator("[title]").count(), 0);
 
   progress("checking LiveBin room, tabs, collaboration, and paste export");
   await page.goto(webOrigin);
@@ -1168,8 +1379,6 @@ try {
     { timeout: 15_000 },
   );
   await page.getByRole("button", { name: /Add tab/ }).click();
-  await expectVisible(page, "tab2");
-  await page.getByRole("button", { name: "tab2", exact: true }).click();
   await page
     .locator(".live-tab-shell.is-active")
     .filter({ hasText: "tab2" })
@@ -1294,6 +1503,23 @@ try {
     true,
     "the tab strip should scroll horizontally without changing row height",
   );
+  const previousViewport = page.viewportSize();
+  await page.setViewportSize({ width: 535, height: 800 });
+  assert.equal(
+    await page.evaluate(() => {
+      const strip = document.querySelector(".live-tab-strip");
+      const addBtn = document.querySelector(".live-add-tab");
+      if (!(strip instanceof HTMLElement) || !(addBtn instanceof HTMLElement))
+        return false;
+      return (
+        strip.getBoundingClientRect().right <=
+        addBtn.getBoundingClientRect().left + 1
+      );
+    }),
+    true,
+    "scrolled tabs must never overlap the Add tab button at narrow widths",
+  );
+  if (previousViewport) await page.setViewportSize(previousViewport);
   await assert.deepEqual(
     await page.evaluate(() => {
       const actions = document.querySelector(".live-room-actions-bar");
@@ -1513,6 +1739,12 @@ try {
   await assertFocused(
     page.getByRole("button", { name: "Save as paste", exact: true }),
   );
+  await page
+    .getByRole("button", { name: "Save as paste", exact: true })
+    .click();
+  await page.locator("#live-export-menu").waitFor({ state: "visible" });
+  await page.locator(".live-code-editor .cm-content").click();
+  await page.locator("#live-export-menu").waitFor({ state: "hidden" });
   await page
     .getByRole("button", { name: "Save as paste", exact: true })
     .click();
@@ -1838,6 +2070,17 @@ try {
   await validationEditor.pressSequentially(" rejected");
   await expectVisible(validationPage, "Copy recovery text");
   await expectVisible(validationPage, "Recovery");
+  assert.equal(
+    await validationPage.locator(".live-queue-warning").evaluate((warning) => {
+      const btn = warning.querySelector("button");
+      if (!(btn instanceof HTMLElement)) return false;
+      const wRect = warning.getBoundingClientRect();
+      const bRect = btn.getBoundingClientRect();
+      return bRect.left >= wRect.left - 1 && bRect.right <= wRect.right + 1;
+    }),
+    true,
+    "Copy recovery text button must not be clipped by its warning container",
+  );
   assert.equal(
     await validationPage
       .locator('.live-connection-status[aria-label^="Connected."]')
@@ -3056,6 +3299,65 @@ async function checkSplitWorkspace(browser) {
       await owner.locator(".live-editor-pane").count(),
       2,
       "desktop split returns after a narrow viewport",
+    );
+    assert.equal(
+      await owner.locator(".live-documents-menu").count(),
+      0,
+      "split mode should use the unified tab strip instead of a Documents dropdown",
+    );
+    await pane(0).locator(".live-pane-document").click();
+    await owner.locator(".live-pane-menu").waitFor({ state: "visible" });
+    assert.deepEqual(
+      await owner
+        .locator(".live-pane-menu .live-pane-option-badge")
+        .allTextContents(),
+      ["P2"],
+      "pane document menu should label the document already open in pane 2",
+    );
+    await pane(0).locator(".live-pane-document").click();
+    await owner.locator(".live-pane-menu").waitFor({ state: "hidden" });
+    await owner.getByRole("button", { name: "Add tab", exact: true }).click();
+    await owner.waitForFunction(
+      () => document.querySelectorAll(".live-tab-shell").length === 5,
+    );
+    assert.equal(
+      await owner.locator('.live-tab-shell[data-pane="1"]').count(),
+      1,
+      "tab strip should badge the document open in pane 1",
+    );
+    assert.equal(
+      await owner.locator('.live-tab-shell[data-pane="2"]').count(),
+      1,
+      "tab strip should badge the document open in pane 2",
+    );
+    assert.equal(
+      await owner.locator(".live-tab-shell:not([data-pane])").count(),
+      3,
+      "hidden documents should remain unbadged in the unified tab strip",
+    );
+    const hiddenTabID = await owner
+      .locator(".live-tab-shell:not([data-pane])")
+      .first()
+      .getAttribute("data-document-id");
+    assert.ok(hiddenTabID, "hidden tab should carry a document id");
+    await owner
+      .locator(".live-tab-shell:not([data-pane]) .live-tab-item")
+      .first()
+      .click();
+    await owner
+      .locator(`.live-tab-shell[data-document-id="${hiddenTabID}"][data-pane]`)
+      .waitFor({ state: "visible" });
+    await owner
+      .locator(".live-tab-shell[data-pane] .live-tab-close")
+      .first()
+      .click();
+    await owner.waitForFunction(
+      () => document.querySelectorAll(".live-tab-shell").length === 4,
+    );
+    assert.equal(
+      await owner.locator(".live-empty-pane").count(),
+      0,
+      "deleting a visible tab in split mode should fill the pane from hidden documents",
     );
     await peer
       .getByRole("button", { name: "Three columns", exact: true })

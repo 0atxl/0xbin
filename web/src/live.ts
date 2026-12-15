@@ -1,7 +1,7 @@
 import { utf8Bytes, type CreateDraft } from "./create";
 
 export const defaultLiveDocumentName = "tab1";
-const maxLiveDocumentNameBytes = 64;
+export const maxLiveDocumentNameBytes = 64;
 const maxLivePasswordBytes = 256;
 export const fallbackLiveRoomBytes = 1 << 20;
 

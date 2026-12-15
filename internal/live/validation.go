@@ -38,6 +38,7 @@ var languageIDs = []string{
 	"cpp",
 	"java",
 	"rust",
+	"latex",
 }
 
 var operationKinds = map[string]struct{}{

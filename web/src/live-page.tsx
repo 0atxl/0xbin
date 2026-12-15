@@ -15,10 +15,13 @@ import { CodeEditor, LanguageMenu } from "./editor";
 import {
   defaultLiveDocumentName,
   fallbackLiveRoomBytes,
+  maxLiveDocumentNameBytes,
   type LiveCreateValidation,
   type LiveDraft,
   validateLiveDraft,
 } from "./live";
+import { readSupportedFile, supportedFileAccept } from "./file-import";
+import { FileOpenIcon, useFileDrop } from "./file-drop";
 import { beginLoading } from "./loading";
 import { utf8Bytes } from "./create";
 import { LiveRoomWorkspace } from "./live-room";
@@ -84,8 +87,41 @@ function LiveCreateState({
   const [limits, setLimits] = useState<LiveServiceConfig>();
   const [limitsUnavailable, setLimitsUnavailable] = useState(false);
   const createButtonRef = useRef<HTMLButtonElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const contentBytes = utf8Bytes(draft.document.content);
   const effectiveLimits = limits ?? fallbackLiveServiceConfig;
+  const { draggingFile, dragHandlers } = useFileDrop({
+    enabled: !submitting,
+    onDropFiles: (files) => {
+      if (!submitting) void importFileList(files);
+    },
+  });
+
+  async function importFileList(files: FileList | readonly File[] | null) {
+    if (!files || files.length === 0) return;
+    if (files.length > 1) {
+      onStatus("Drop one file at a time");
+      return;
+    }
+    const result = await readSupportedFile(files[0], {
+      maxBytes: effectiveLimits.maxBytes,
+      maxTitleBytes: maxLiveDocumentNameBytes,
+      limitLabel: formatBytes(effectiveLimits.maxBytes),
+    });
+    if (!result.ok) {
+      onStatus(result.error);
+      return;
+    }
+    if (result.title) {
+      setUsesDefaultDocumentName(false);
+    }
+    updateDocument({
+      ...(result.title ? { name: result.title } : {}),
+      language: result.language,
+      content: result.content,
+    });
+    onStatus(`Loaded ${result.name}`);
+  }
 
   useEffect(() => {
     const controller = new AbortController();
@@ -176,6 +212,7 @@ function LiveCreateState({
         event.preventDefault();
         void submit();
       }}
+      {...dragHandlers}
     >
       <h1 className="sr-only" id="live-create-heading">
         Create Faintly Live room
@@ -194,6 +231,29 @@ function LiveCreateState({
           />
         </label>
         {markdown.controls}
+        <input
+          ref={fileInputRef}
+          className="sr-only"
+          type="file"
+          accept={supportedFileAccept}
+          tabIndex={-1}
+          aria-hidden="true"
+          onChange={(event) => {
+            const files = Array.from(event.target.files ?? []);
+            event.target.value = "";
+            void importFileList(files);
+          }}
+        />
+        <button
+          className="icon-button open-file-button"
+          type="button"
+          disabled={submitting}
+          aria-label="Open file"
+          data-tip="Open file"
+          onClick={() => fileInputRef.current?.click()}
+        >
+          <FileOpenIcon />
+        </button>
         <LanguageMenu
           value={draft.document.language}
           onChange={(language) => updateDocument({ language })}
@@ -209,6 +269,12 @@ function LiveCreateState({
           onSubmit={() => void submit()}
         />
       </MarkdownSpace>
+
+      {draggingFile ? (
+        <div className="file-drop-overlay" aria-hidden="true">
+          <span>Drop file to load into editor</span>
+        </div>
+      ) : null}
 
       <footer className="creation-toolbar live-creation-toolbar">
         <div className="toolbar-spacer" />
@@ -495,7 +561,7 @@ function LiveRoomPage({
 
   return (
     <>
-      <div hidden={state === "password"}>
+      <div className="live-room-host" hidden={state === "password"}>
         <LiveRoomWorkspace
           initialRoom={room}
           clientID={clientID}
